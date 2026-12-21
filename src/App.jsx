@@ -760,14 +760,8 @@ function App() {
       if(isSupabaseConfigured){
         await updateListingModeration(id,approved);
         setAdminListings(current=>current.map(item=>String(item.id)===String(id)?{...item,reviewStatus:approved?'approved':'rejected',verified:approved}:item));
-        if(approved){
-          const refreshed=await fetchPublicListings();
-          setProviderListings(current=>{
-            const byId=new Map(current.map(item=>[String(item.id),item]));
-            refreshed.forEach(item=>byId.set(String(item.id),item));
-            return [...byId.values()];
-          });
-        }
+        const refreshed=await fetchPublicListings();
+        setProviderListings(refreshed);
       }else{
         setProviderListings(current=>current.map(item=>String(item.id)===String(id)?{...item,reviewStatus:approved?'approved':'rejected',verified:approved}:item));
       }
@@ -790,14 +784,8 @@ function App() {
       if(isSupabaseConfigured){
         await updateBusinessModeration(id,approved);
         setAdminBusinesses(current=>current.map(item=>item.id===id?{...item,status:approved?'approved':'rejected'}:item));
-        if(approved){
-          const refreshed=await fetchPublicListings();
-          setProviderListings(current=>{
-            const byId=new Map(current.map(item=>[String(item.id),item]));
-            refreshed.forEach(item=>byId.set(String(item.id),item));
-            return [...byId.values()];
-          });
-        }
+        const refreshed=await fetchPublicListings();
+        setProviderListings(refreshed);
       }else{
         setAdminBusinesses(current=>current.map(item=>item.id===id?{...item,status:approved?'approved':'rejected'}:item));
       }
