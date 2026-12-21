@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, useMapEvents, useMap } from 'react-leaflet';
 import L from 'leaflet';
-import { isValidPhone, normalizeSearchQuery, sanitizeText, toE164, validateAuth, validateBooking, validateHelpRequest, validateListing, validateReport, validateReview } from './lib/validation.js';
+import { isValidCoordinate, isValidPhone, normalizeSearchQuery, sanitizeText, toE164, validateAuth, validateBooking, validateHelpRequest, validateListing, validateReport, validateReview } from './lib/validation.js';
 import { getUserScope, readScopedStorage, scopedStorageKey, writeScopedStorage } from './lib/userScope.js';
 import { isSupabaseConfigured, supabase } from './lib/supabase.js';
-import { signUpWithPhone, signInWithPhone, verifyPhoneOtp, signOutFromSupabase, loadCurrentProfile, ensureProviderBusiness, fetchPublicListings, fetchProviderListings, fetchPublicReviews, saveProviderListing, deleteProviderListing, createBookingForListing, createReviewForListing, createHelpRequestForUser, createReportForUser, sendUserNotification, fetchUserBookings, updateBookingStatus as updateSupabaseBookingStatus, fetchUserNotifications, fetchFavoritesForUser, saveFavoriteForUser, markNotificationsRead, updateListingModeration, updateReviewModeration, fetchAdminListings, fetchAdminReviews, fetchAdminReports, updateReportStatus } from './lib/supabaseData.js';
+import { signUpWithPhone, signInWithPhone, verifyPhoneOtp, signOutFromSupabase, loadCurrentProfile, ensureProviderBusiness, fetchPublicListings, fetchProviderListings, fetchPublicReviews, saveProviderListing, deleteProviderListing, createBookingForListing, createReviewForListing, createHelpRequestForUser, createReportForUser, sendUserNotification, fetchUserBookings, updateBookingStatus as updateSupabaseBookingStatus, fetchUserNotifications, fetchFavoritesForUser, saveFavoriteForUser, markNotificationsRead, updateListingModeration, updateReviewModeration, uploadListingImage, fetchAdminListings, fetchAdminReviews, fetchAdminReports, updateReportStatus } from './lib/supabaseData.js';
 import {
   Search, MapPin, Fuel, Wrench, Droplets, SlidersHorizontal, Navigation,
   Clock3, Phone, ArrowUpRight, Menu, X, UserPlus, LogIn, ShieldCheck,
@@ -59,7 +59,7 @@ function savePersonalStorage(key,userOrScope,value) {
   return writeScopedStorage(window.localStorage,key,userOrScope,value);
 }
 function haversine(a,b) {
-  if (!a || !b) return Infinity;
+  if (!isValidCoordinate(a?.lat,a?.lng) || !isValidCoordinate(b?.lat,b?.lng)) return Infinity;
   const rad = value => value * Math.PI / 180;
   const dLat = rad(b.lat-a.lat), dLng = rad(b.lng-a.lng);
   const x = Math.sin(dLat/2)**2 + Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLng/2)**2;
@@ -472,6 +472,7 @@ function App() {
     const promo=sanitizeText(form.get('promotion'),140);
     const promoCodeValue=sanitizeText(form.get('promoCode'),30).toUpperCase();
     const imageUrl=String(form.get('imageUrl')||'').trim();
+    const imageFile=form.get('imageFile');
     const queueMinutes=Number(form.get('queueMinutes')||0);
     if(!Number.isInteger(queueMinutes)||queueMinutes<0||queueMinutes>600){setServiceMessage('Navbat vaqti 0–600 daqiqa oralig‘ida bo‘lishi kerak.');return;}
 
@@ -502,8 +503,15 @@ function App() {
     };
     const validation=validateListing(listing);
     if(!validation.valid){setServiceMessage(validation.message);return;}
+    if(imageFile instanceof File && imageFile.size>0 && !isSupabaseConfigured){
+      setServiceMessage('Kompyuter yoki telefondan rasm yuklash uchun Supabase Storage sozlanishi kerak. Demo rejimida HTTPS rasm havolasidan foydalaning.');
+      return;
+    }
 
     try{
+      if(imageFile instanceof File && imageFile.size>0){
+        listing.imageUrl=await uploadListingImage(imageFile,sessionUser.id);
+      }
       const savedListing=isSupabaseConfigured
         ? await saveProviderListing(sessionUser,listing)
         : listing;
@@ -606,6 +614,7 @@ function App() {
     event.preventDefault();
     if(!selected)return;
     if(!sessionUser){openAuth('register');setAppNotice('Baholash uchun BARAKA hisobiga kiring.');return;}
+    if(isSupabaseConfigured&&selected.isDemo){setAppNotice('Demo e’lonlarga haqiqiy sharh qoldirib bo‘lmaydi. Tasdiqlangan biznes e’lonini tanlang.');return;}
     if(reviews.some(item=>String(item.listingId)===String(selected.id)&&(item.customerId===sessionUser.id||normalizePhone(item.customerPhone)===normalizePhone(sessionUser.phone)))){
       setAppNotice('Bu hisob bilan ushbu nuqtani avval baholagansiz.');return;
     }
@@ -755,6 +764,7 @@ function App() {
     return()=>{cancelled=true;};
   },[adminOpen,sessionUser?.id,sessionUser?.role]);
 
+  const mapCenterPoint=selected&&isValidCoordinate(selected.lat,selected.lng)?selected:userLocation;
   const unreadCount=notifications.filter(item=>!item.read).length;
   const pendingListings=providerListings.filter(item=>item.reviewStatus!=='approved'&&item.reviewStatus!=='rejected');
   const pendingReviews=reviews.filter(item=>item.status==='pending');
@@ -815,7 +825,7 @@ function App() {
           </div>
         </div>
         {appNotice&&<div className="app-notice" role="status"><ShieldCheck size={15}/><span>{appNotice}</span><button type="button" onClick={()=>setAppNotice('')} aria-label="Xabarni yopish"><X size={14}/></button></div>}
-        <div className="search-row"><div className="search-box"><Search size={19}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Xizmat, mahsulot, do‘kon yoki manzil..." aria-label="Xizmat, mahsulot yoki manzil qidiring"/></div>
+        <div className="search-row"><div className="search-box"><Search size={19}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Xizmat, mahsulot, do‘kon yoki manzil..." maxLength={100} aria-label="Xizmat, mahsulot yoki manzil qidiring"/></div>
           <label className="sort-box"><SlidersHorizontal size={17}/><select value={sort} onChange={e=>setSort(e.target.value)} aria-label="Saralash"><option value="name">Nomi bo‘yicha</option><option value="price">Narxi: arzondan</option><option value="rating">Reyting bo‘yicha</option><option value="nearest" disabled={!userLocation}>Eng yaqini</option></select></label>
         </div>
         <div className="catalog-toolbar"><div className="category-tabs">{categories.map(c=><button key={c.id} className={category===c.id?'active':''} onClick={()=>setCategory(c.id)}><c.icon size={16}/>{c.label}</button>)}</div>
@@ -844,11 +854,11 @@ function App() {
           </div>
           <div id="map" className="map-panel">
             <div className="map-heading"><div><b>Termiz xaritasi</b><span>Nuqtalar demo yoki biznes kiritgan ma’lumotlardan iborat</span></div><Navigation size={18}/></div>
-            <MapContainer center={userLocation?[userLocation.lat,userLocation.lng]:[37.224,67.278]} zoom={13} scrollWheelZoom={false}>
-              <MapViewportController center={userLocation}/>
+            <MapContainer center={mapCenterPoint?[mapCenterPoint.lat,mapCenterPoint.lng]:[37.224,67.278]} zoom={13} scrollWheelZoom={false}>
+              <MapViewportController center={mapCenterPoint}/>
               <TileLayer attribution='&copy; OpenStreetMap' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"/>
               {userLocation&&<Marker position={[userLocation.lat,userLocation.lng]}><Popup>Sizning joylashuvingiz</Popup></Marker>}
-              {filtered.filter(p=>Number.isFinite(Number(p.lat))&&Number.isFinite(Number(p.lng))).map(p=><Marker key={p.id} position={[Number(p.lat),Number(p.lng)]} icon={mapIcon} eventHandlers={{click:()=>setSelected(p)}}><Popup><b>{p.name}</b><br/>{p.address}</Popup></Marker>)}
+              {filtered.filter(p=>isValidCoordinate(p.lat,p.lng)).map(p=><Marker key={p.id} position={[Number(p.lat),Number(p.lng)]} icon={mapIcon} eventHandlers={{click:()=>setSelected(p)}}><Popup><b>{p.name}</b><br/>{p.address}</Popup></Marker>)}
             </MapContainer>
             {selected&&<div className="map-selection"><b>{selected.name}</b><span>{selected.address}</span><button onClick={()=>setSelected(null)}>Yopish</button></div>}
           </div>
@@ -895,14 +905,14 @@ function App() {
       {selected.category==='fuel'&&<p><Fuel size={15}/>{selected.fuel||'Yoqilg‘i turi ko‘rsatilmagan'} · <b>{statusLabel(selected.availability||'unknown')}</b></p>}
       {selected.category==='parts'&&<><p><Package size={15}/>{selected.productGroup||'Ehtiyot qism'} · {selected.productBrand||'Brend ko‘rsatilmagan'}</p><p><Check size={15}/>Mosligi: {selected.productCompatibility||'Aniqlashtiriladi'} · {statusLabel(selected.stockStatus||'unknown')}</p></>}
       {selected.queueMinutes>0&&<p><Clock3 size={15}/>Taxminiy navbat: {selected.queueMinutes} daqiqa</p>}
-      <Stars value={averageRating(reviews,selected.id)} count={reviews.filter(item=>String(item.listingId)===String(selected.id)&&item.status!=='rejected').length}/>
+      <Stars value={averageRating(reviews,selected.id)} count={reviews.filter(item=>String(item.listingId)===String(selected.id)&&item.status==='approved'&&Number.isFinite(Number(item.rating))&&Number(item.rating)>=1&&Number(item.rating)<=5).length}/>
       {selected.promotion&&<div className="drawer-promo"><Percent size={15}/><b>{selected.promotion}</b>{selected.promoCode&&<span>Promo-kod: {selected.promoCode}</span>}</div>}
       <p>{selected.detail}</p>
       {(selected.isProviderAdded||selected.isDemo||selected.isUserAdded)&&<p className="pending-note">{selected.isDemo?'Demo ma’lumot: narx, telefon, mavjudlik va joylashuv tasdiqlanmagan.':selected.verified?'Biznes ma’lumoti demo moderator panelida tasdiqlangan.':'Biznes kiritgan ma’lumot. Hozircha demo katalogida tasdiqlanmagan.'}</p>}
       <div className="drawer-actions"><button className="secondary-btn" onClick={()=>toggleFavorite(selected)}><Heart size={15} fill={favorites.includes(String(selected.id))?'currentColor':'none'}/>{favorites.includes(String(selected.id))?'Sevimlidan olish':'Sevimliga saqlash'}</button><button className="primary-btn" onClick={()=>{setBookingMessage('');setBookingOpen(true);}}><CalendarClock size={15}/> Band qilish</button></div>
       <button className="report-inline" onClick={()=>setReportOpen(true)}><AlertTriangle size={14}/> Noto‘g‘ri ma’lumot haqida shikoyat</button>
       {selected.phone&&<a href={'tel:'+selected.phone} className="primary-btn call-btn"><Phone size={16}/> {selected.phone}</a>}
-      <form className="review-form" onSubmit={submitReview}><b>Fikr va baho qoldiring</b><label>Reyting<select value={reviewRating} onChange={e=>setReviewRating(e.target.value)}><option value="5">5 — A’lo</option><option value="4">4 — Yaxshi</option><option value="3">3 — O‘rtacha</option><option value="2">2 — Yomon</option><option value="1">1 — Juda yomon</option></select></label><textarea name="reviewMessage" rows="2" value={reviewMessage} onChange={e=>setReviewMessage(e.target.value)} placeholder="Tajriba va fikringiz..."/><button type="submit" className="auth-submit"><Star size={15}/> Baholashni yuborish</button></form>
+      <form className="review-form" onSubmit={submitReview}><b>Fikr va baho qoldiring</b><label>Reyting<select value={reviewRating} onChange={e=>setReviewRating(e.target.value)}><option value="5">5 — A’lo</option><option value="4">4 — Yaxshi</option><option value="3">3 — O‘rtacha</option><option value="2">2 — Yomon</option><option value="1">1 — Juda yomon</option></select></label><textarea name="reviewMessage" rows="2" value={reviewMessage} onChange={e=>setReviewMessage(e.target.value)} maxLength={1000} placeholder="Tajriba va fikringiz..."/><button type="submit" className="auth-submit"><Star size={15}/> Baholashni yuborish</button></form>
       <div className="recent-reviews"><b>So‘nggi fikrlar</b>{reviews.filter(item=>String(item.listingId)===String(selected.id)&&item.status==='approved').slice(0,3).map(item=><div key={item.id}><Stars value={item.rating}/><span>{item.message||'Izoh qoldirilmagan'}</span><small>{item.customerName}</small></div>)}{!reviews.some(item=>String(item.listingId)===String(selected.id)&&item.status==='approved')&&<small>Hozircha tasdiqlangan fikr yo‘q.</small>}</div>
     </div>}
 
@@ -962,6 +972,7 @@ function App() {
         </div>
         <div className="add-place-fields"><label>Taxminiy navbat (daq.)<input name="queueMinutes" type="number" min="0" max="600" defaultValue={editingListing?.queueMinutes||0}/></label><label>Promo-kod<input name="promoCode" type="text" defaultValue={editingListing?.promoCode||''} placeholder="Masalan, BARAKA10"/></label></div>
         <label>Mahsulot / xizmat fotosurati (ixtiyoriy)<input name="imageUrl" type="url" defaultValue={editingListing?.imageUrl||''} placeholder="https://... rasm havolasi"/></label>
+        <label>Yoki qurilmadan rasm yuklang (JPG, PNG, WEBP; 5 MB gacha)<input name="imageFile" type="file" accept="image/jpeg,image/png,image/webp"/></label>
         <label>Aksiya / chegirma tavsifi<input name="promotion" type="text" defaultValue={editingListing?.promotion||''} placeholder="Masalan, 10% chegirma yoki bepul diagnostika"/></label>
         <MapPicker coords={serviceCoords} onPick={setServiceCoords} onLocate={()=>useCurrentLocation('service')}/>
         <label>Qo‘shimcha ma’lumot<textarea name="detail" rows="2" defaultValue={editingListing?.detail||''} maxLength="350" placeholder="Mahsulot tavsifi, shartlar yoki xizmat tafsilotlari..."/></label>
@@ -971,7 +982,7 @@ function App() {
       </form>
     </section></div>}
 
-    {bookingOpen&&selected&&<div className="simple-overlay" onMouseDown={e=>{if(e.target===e.currentTarget)setBookingOpen(false);}}><section className="simple-modal"><button className="auth-close" onClick={()=>setBookingOpen(false)}><X size={19}/></button><div className="eyebrow">OLDINDAN BAND QILISH</div><h2>{selected.name}</h2><p>Qulay vaqtni kiriting. Demo so‘rov hozircha faqat ushbu brauzerda saqlanadi.</p><form className="simple-form" onSubmit={requestBooking}><label>Istalgan sana va vaqt<input name="requestedTime" type="datetime-local" min={new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16)} required/></label><label>Izoh<textarea name="note" rows="3" placeholder="Avtomobil modeli yoki kerakli xizmat..."/></label>{bookingMessage&&<div className="auth-message" role="alert">{bookingMessage}</div>}<button className="auth-submit" type="submit"><CalendarClock size={16}/> So‘rov yaratish</button></form></section></div>}
+    {bookingOpen&&selected&&<div className="simple-overlay" onMouseDown={e=>{if(e.target===e.currentTarget)setBookingOpen(false);}}><section className="simple-modal"><button className="auth-close" onClick={()=>setBookingOpen(false)}><X size={19}/></button><div className="eyebrow">OLDINDAN BAND QILISH</div><h2>{selected.name}</h2><p>Qulay vaqtni kiriting. Demo so‘rov hozircha faqat ushbu brauzerda saqlanadi.</p><form className="simple-form" onSubmit={requestBooking}><label>Istalgan sana va vaqt<input name="requestedTime" type="datetime-local" min={new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16)} max={new Date(Date.now()+180*24*60*60*1000-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16)} required/></label><label>Izoh<textarea name="note" rows="3" placeholder="Avtomobil modeli yoki kerakli xizmat..."/></label>{bookingMessage&&<div className="auth-message" role="alert">{bookingMessage}</div>}<button className="auth-submit" type="submit"><CalendarClock size={16}/> So‘rov yaratish</button></form></section></div>}
 
     {reportOpen&&selected&&<div className="simple-overlay" onMouseDown={e=>{if(e.target===e.currentTarget)setReportOpen(false);}}><section className="simple-modal"><button className="auth-close" onClick={()=>setReportOpen(false)}><X size={19}/></button><div className="eyebrow">MODERATSIYA</div><h2>Shikoyat yuborish</h2><p>{selected.name} bo‘yicha noto‘g‘ri narx, manzil, mavjudlik yoki boshqa muammoni ko‘rsating.</p><form className="simple-form" onSubmit={submitReport}><label>Shikoyat sababi<select name="reportReason"><option>Narx noto‘g‘ri</option><option>Manzil yoki telefon noto‘g‘ri</option><option>Xizmat / mahsulot mavjud emas</option><option>Firibgarlik yoki shubhali e’lon</option><option>Boshqa muammo</option></select></label><label>Izoh<textarea name="reportNote" rows="3" placeholder="Muammoni qisqacha tushuntiring..."/></label><button className="auth-submit" type="submit"><Send size={16}/> Shikoyatni yuborish</button></form></section></div>}
 
