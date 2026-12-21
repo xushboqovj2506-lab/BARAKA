@@ -44,7 +44,7 @@ VITE_SUPABASE_ANON_KEY=YOUR_PUBLIC_ANON_KEY
 
 4. Supabase Dashboard → SQL Editor’da supabase/migrations/202612220001_baraka_initial_schema.sql faylining to‘liq SQL kodini bir marta bajaring.
 5. Authentication → Providers bo‘limida Phone provider’ni yoqing va SMS provider’ni sozlang. SMS OTP autentifikatsiyasi SMS xizmatiga bog‘liq.
-6. Ilova qayta build/deploy qilinishi kerak. GitHub Pages uchun ayni ikkita VITE_ qiymatni GitHub Actions Variables yoki Secrets orqali build muhitiga uzatish kerak; .env.local faylini repozitoriyga commit qilmang.
+6. GitHub repozitoriyda Settings → Secrets and variables → Actions bo‘limida `VITE_SUPABASE_URL` nomli Repository variable yarating va `VITE_SUPABASE_ANON_KEY` nomli Repository secret yarating. Build hamda Pages workflow’lari bu qiymatlarni avtomatik oladi. Keyin ilova qayta build/deploy qilinadi. `.env.local` faylini repozitoriyga commit qilmang.
 7. Birinchi administratorni Supabase SQL Editor’da imtiyozli SQL sessiyasidan tayinlang:
 
 \`\`\`sql
