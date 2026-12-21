@@ -5,66 +5,81 @@ import {
   Search, MapPin, Fuel, Wrench, Droplets, SlidersHorizontal, Navigation,
   Clock3, Phone, ArrowUpRight, Menu, X, UserPlus, LogIn, ShieldCheck,
   Plus, LocateFixed, LayoutDashboard, Store, LogOut, Trash2, Users,
-  CircleDollarSign, ClipboardList
+  CircleDollarSign, ClipboardList, Heart, Bell, CalendarClock, ShoppingBag,
+  Package, BadgeCheck, Star, Truck, BatteryCharging, CircleHelp, Check,
+  CircleX, Pencil, Gauge, Tags, Activity, MapPinned, AlertTriangle,
+  Send, Percent, Wallet, Filter, LifeBuoy
 } from 'lucide-react';
 
 const STORAGE = {
   accounts: 'baraka.demo.accounts.v2',
   session: 'baraka.demo.session.v2',
   providerListings: 'baraka.provider.listings.v2',
-  legacyPlaces: 'baraka.userPlaces.v1'
+  legacyPlaces: 'baraka.userPlaces.v1',
+  favorites: 'baraka.favorites.v1',
+  notifications: 'baraka.notifications.v1',
+  bookings: 'baraka.bookings.v1',
+  reviews: 'baraka.reviews.v1',
+  helpRequests: 'baraka.helpRequests.v1'
 };
 
 const demoPlaces = [
-  { id:1, name:'Surxon Petrol', type:'AYOQSH', category:'fuel', address:'Termiz shahri, M-39 yo‘li', lat:37.2242, lng:67.2783, price:10800, priceUnit:'so‘m/litr', fuel:'AI-92', hours:'24/7', phone:'+998 90 000 00 01', detail:'Yoqilg‘i quyish shoxobchasi. Narxlar namunaviy ma’lumot sifatida kiritilgan.', isDemo:true },
-  { id:2, name:'Termiz Avto Servis', type:'Avtoservis', category:'service', address:'Termiz shahri, Alisher Navoiy ko‘chasi', lat:37.2268, lng:67.2700, hours:'09:00–19:00', phone:'+998 90 000 00 02', detail:'Yengil avtomobillar uchun texnik ko‘rik va ta’mirlash.', isDemo:true },
-  { id:3, name:'Baraka Avtoyuvish', type:'Avtoyuvish', category:'wash', address:'Termiz shahri, markaziy hudud', lat:37.2185, lng:67.2650, hours:'08:00–22:00', phone:'+998 90 000 00 03', detail:'Kompleks avtomobil yuvish xizmati.', isDemo:true },
-  { id:4, name:'Oltin Yo‘l AYOQSH', type:'AYOQSH', category:'fuel', address:'Termiz shahri, Do‘stlik ko‘chasi', lat:37.2310, lng:67.2910, price:11000, priceUnit:'so‘m/litr', fuel:'AI-95', hours:'24/7', phone:'+998 90 000 00 04', detail:'Yoqilg‘i quyish shoxobchasi. Narxlar namunaviy ma’lumot sifatida kiritilgan.', isDemo:true }
+  { id:1, name:'Surxon Petrol', type:'AYOQSH', category:'fuel', address:'Termiz shahri, M-39 yo‘li', lat:37.2242, lng:67.2783, price:10800, priceUnit:'so‘m/litr', fuel:'AI-92', availability:'limited', hours:'24/7', phone:'+998 90 000 00 01', detail:'Yoqilg‘i quyish shoxobchasi. Narxlar namunaviy ma’lumot sifatida kiritilgan.', isDemo:true, queueMinutes:8, updatedAt:'2026-12-20T10:00:00.000Z' },
+  { id:2, name:'Termiz Avto Servis', type:'Avtoservis', category:'service', address:'Termiz shahri, Alisher Navoiy ko‘chasi', lat:37.2268, lng:67.2700, hours:'09:00–19:00', phone:'+998 90 000 00 02', detail:'Yengil avtomobillar uchun texnik ko‘rik va ta’mirlash.', isDemo:true, queueMinutes:20 },
+  { id:3, name:'Baraka Avtoyuvish', type:'Avtoyuvish', category:'wash', address:'Termiz shahri, markaziy hudud', lat:37.2185, lng:67.2650, hours:'08:00–22:00', phone:'+998 90 000 00 03', detail:'Kompleks avtomobil yuvish xizmati.', isDemo:true, queueMinutes:10 },
+  { id:4, name:'Oltin Yo‘l AYOQSH', type:'AYOQSH', category:'fuel', address:'Termiz shahri, Do‘stlik ko‘chasi', lat:37.2310, lng:67.2910, price:11000, priceUnit:'so‘m/litr', fuel:'AI-95', availability:'available', hours:'24/7', phone:'+998 90 000 00 04', detail:'Yoqilg‘i quyish shoxobchasi. Narxlar namunaviy ma’lumot sifatida kiritilgan.', isDemo:true, queueMinutes:5, updatedAt:'2026-12-20T10:00:00.000Z' },
+  { id:5, name:'Termiz Avto Do‘kon (demo)', type:'Ehtiyot qismlar do‘koni', category:'parts', address:'Termiz shahri, namunaviy manzil', lat:37.2221, lng:67.2821, price:85000, priceUnit:'so‘m/dona', productBrand:'Universal', productCompatibility:'Turli avtomobillar', stockStatus:'available', hours:'09:00–20:00', phone:'+998 90 000 00 05', detail:'Namuna mahsulot: avtomobil moy filtri. Bu haqiqiy do‘kon yoki real narx emas, interfeysni ko‘rsatish uchun demo yozuv.', isDemo:true, isProduct:true, productGroup:'Filtrlar', updatedAt:'2026-12-20T10:00:00.000Z' }
 ];
 
 const mapIcon = L.divIcon({ className:'map-pin', html:'<span></span>', iconSize:[22,22], iconAnchor:[11,11] });
-const categoryLabels = { fuel:'AYOQSH', service:'Avtoservis', wash:'Avtoyuvish' };
+const categoryLabels = { fuel:'AYOQSH', service:'Avtoservis', wash:'Avtoyuvish', parts:'Avto ehtiyot qismlar', help:'Yo‘l yordami' };
+const productGroups = ['Moylar va texnik suyuqliklar','Filtrlar','Akkumulyatorlar','Shinalar va disklar','Tormoz tizimi','Dvigatel qismlari','Elektr jihozlari','Aksessuarlar','Boshqa ehtiyot qismlar'];
+const fuelTypes = ['AI-80','AI-92','AI-95','AI-98','Dizel','Metan','Propan'];
 
 function readStorage(key, fallback) {
   if (typeof window === 'undefined') return fallback;
   try {
     const value = window.localStorage.getItem(key);
     return value ? JSON.parse(value) : fallback;
-  } catch {
-    return fallback;
-  }
+  } catch { return fallback; }
 }
-
-function normalizePhone(value='') {
-  return String(value).replace(/\D/g, '');
+function normalizePhone(value='') { return String(value).replace(/\D/g, ''); }
+function haversine(a,b) {
+  if (!a || !b) return Infinity;
+  const rad = value => value * Math.PI / 180;
+  const dLat = rad(b.lat-a.lat), dLng = rad(b.lng-a.lng);
+  const x = Math.sin(dLat/2)**2 + Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLng/2)**2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(x),Math.sqrt(1-x));
 }
-
+function formatPrice(value) { return Number(value).toLocaleString('uz-UZ'); }
+function averageRating(reviews, id) {
+  const matching = reviews.filter(item => String(item.listingId)===String(id));
+  return matching.length ? matching.reduce((sum,item)=>sum+Number(item.rating),0)/matching.length : 0;
+}
 function MapClickPicker({ onPick }) {
-  useMapEvents({
-    click(event) {
-      onPick({ lat:event.latlng.lat, lng:event.latlng.lng });
-    }
-  });
+  useMapEvents({ click(event) { onPick({ lat:event.latlng.lat, lng:event.latlng.lng }); } });
   return null;
 }
-
 function MapPicker({ coords, onPick, onLocate, locateDisabled=false }) {
   return <div className="location-picker-wrap">
     <div className="location-picker-heading">
-      <div><b>Shoxobcha joylashuvi</b><span>Xaritani bosib aniq nuqtani belgilang.</span></div>
+      <div><b>Joylashuv</b><span>Xaritani bosib aniq nuqtani belgilang.</span></div>
       <button type="button" className="current-location-btn" onClick={onLocate} disabled={locateDisabled}><LocateFixed size={15}/> Hozirgi joylashuv</button>
     </div>
     <div className="location-picker-map">
-      <MapContainer center={[37.224,67.278]} zoom={13} scrollWheelZoom={true} zoomControl={true}>
+      <MapContainer center={[37.224,67.278]} zoom={13} scrollWheelZoom={true}>
         <TileLayer attribution='&copy; OpenStreetMap' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"/>
         <MapClickPicker onPick={onPick}/>
         {coords&&<Marker position={[coords.lat,coords.lng]} icon={mapIcon}/>}
       </MapContainer>
     </div>
     <div className={'coordinates-status '+(coords?'is-set':'')}>
-      {coords ? 'Tanlangan koordinatalar: '+coords.lat.toFixed(5)+', '+coords.lng.toFixed(5) : 'Joylashuv hali tanlanmagan.'}
+      {coords ? 'Tanlangan: '+coords.lat.toFixed(5)+', '+coords.lng.toFixed(5) : 'Joylashuv hali tanlanmagan.'}
     </div>
   </div>;
+}
+function Stars({ value=0, count=0 }) {
+  return <span className="rating-inline"><Star size={14} fill={value?'currentColor':'none'}/><b>{value?value.toFixed(1):'Yangi'}</b>{count>0&&<small>({count})</small>}</span>;
 }
 
 function App() {
@@ -73,244 +88,275 @@ function App() {
   const [sort,setSort] = useState('name');
   const [selected,setSelected] = useState(null);
   const [menuOpen,setMenuOpen] = useState(false);
-
+  const [favoritesOnly,setFavoritesOnly] = useState(false);
+  const [userLocation,setUserLocation] = useState(null);
   const [accounts,setAccounts] = useState(() => readStorage(STORAGE.accounts, []));
   const [sessionUser,setSessionUser] = useState(() => readStorage(STORAGE.session, null));
   const [providerListings,setProviderListings] = useState(() => readStorage(STORAGE.providerListings, []));
   const [legacyPlaces,setLegacyPlaces] = useState(() => readStorage(STORAGE.legacyPlaces, []));
-
+  const [favorites,setFavorites] = useState(() => readStorage(STORAGE.favorites, []));
+  const [notifications,setNotifications] = useState(() => readStorage(STORAGE.notifications, []));
+  const [bookings,setBookings] = useState(() => readStorage(STORAGE.bookings, []));
+  const [reviews,setReviews] = useState(() => readStorage(STORAGE.reviews, []));
+  const [helpRequests,setHelpRequests] = useState(() => readStorage(STORAGE.helpRequests, []));
   const [authOpen,setAuthOpen] = useState(false);
   const [authMode,setAuthMode] = useState('register');
   const [registrationRole,setRegistrationRole] = useState('consumer');
   const [authMessage,setAuthMessage] = useState('');
   const [appNotice,setAppNotice] = useState('');
-
   const [providerPanelOpen,setProviderPanelOpen] = useState(false);
   const [serviceFormOpen,setServiceFormOpen] = useState(false);
   const [serviceCoords,setServiceCoords] = useState(null);
   const [serviceMessage,setServiceMessage] = useState('');
+  const [editingListing,setEditingListing] = useState(null);
+  const [bookingOpen,setBookingOpen] = useState(false);
+  const [notificationOpen,setNotificationOpen] = useState(false);
+  const [helpOpen,setHelpOpen] = useState(false);
+  const [adminOpen,setAdminOpen] = useState(false);
+  const [reviewRating,setReviewRating] = useState('5');
+  const [reviewMessage,setReviewMessage] = useState('');
+  const [promoCode,setPromoCode] = useState('');
+  const [promoResult,setPromoResult] = useState('');
 
-  useEffect(() => {
-    try { window.localStorage.setItem(STORAGE.accounts, JSON.stringify(accounts)); } catch {}
-  }, [accounts]);
-  useEffect(() => {
-    try { window.localStorage.setItem(STORAGE.session, JSON.stringify(sessionUser)); } catch {}
-  }, [sessionUser]);
-  useEffect(() => {
-    try { window.localStorage.setItem(STORAGE.providerListings, JSON.stringify(providerListings)); } catch {}
-  }, [providerListings]);
-  useEffect(() => {
-    try { window.localStorage.setItem(STORAGE.legacyPlaces, JSON.stringify(legacyPlaces)); } catch {}
-  }, [legacyPlaces]);
+  const persist = (key,value) => {
+    try { window.localStorage.setItem(key,JSON.stringify(value)); } catch {}
+  };
+  useEffect(()=>persist(STORAGE.accounts,accounts),[accounts]);
+  useEffect(()=>persist(STORAGE.session,sessionUser),[sessionUser]);
+  useEffect(()=>persist(STORAGE.providerListings,providerListings),[providerListings]);
+  useEffect(()=>persist(STORAGE.legacyPlaces,legacyPlaces),[legacyPlaces]);
+  useEffect(()=>persist(STORAGE.favorites,favorites),[favorites]);
+  useEffect(()=>persist(STORAGE.notifications,notifications),[notifications]);
+  useEffect(()=>persist(STORAGE.bookings,bookings),[bookings]);
+  useEffect(()=>persist(STORAGE.reviews,reviews),[reviews]);
+  useEffect(()=>persist(STORAGE.helpRequests,helpRequests),[helpRequests]);
 
-  const allPlaces = useMemo(() => [...demoPlaces, ...legacyPlaces, ...providerListings], [legacyPlaces,providerListings]);
-  const filtered = useMemo(
-    () => allPlaces
-      .filter(p => (category==='all'||p.category===category) && (p.name+' '+p.type+' '+p.address+' '+(p.providerName||'')).toLowerCase().includes(query.toLowerCase()))
-      .sort((a,b)=>sort==='price'?(a.price??Infinity)-(b.price??Infinity):a.name.localeCompare(b.name)),
-    [allPlaces,query,category,sort]
-  );
-
-  const myListings = useMemo(
-    () => sessionUser?.role==='provider'
-      ? providerListings.filter(item => normalizePhone(item.ownerPhone)===normalizePhone(sessionUser.phone))
-      : [],
-    [providerListings,sessionUser]
-  );
-
+  const allPlaces = useMemo(()=>[...demoPlaces,...legacyPlaces,...providerListings],[legacyPlaces,providerListings]);
+  const filtered = useMemo(()=>{
+    const term=query.trim().toLowerCase();
+    return allPlaces
+      .filter(p=>(category==='all'||p.category===category))
+      .filter(p=>!favoritesOnly||favorites.includes(String(p.id)))
+      .filter(p=>(p.name+' '+p.type+' '+p.address+' '+(p.providerName||'')+' '+(p.productBrand||'')+' '+(p.productGroup||'')).toLowerCase().includes(term))
+      .sort((a,b)=>{
+        if(sort==='price') return (a.price??Infinity)-(b.price??Infinity);
+        if(sort==='nearest'&&userLocation) return haversine(userLocation,a)-haversine(userLocation,b);
+        if(sort==='rating') return averageRating(reviews,b.id)-averageRating(reviews,a.id);
+        return a.name.localeCompare(b.name);
+      });
+  },[allPlaces,query,category,favoritesOnly,favorites,sort,userLocation,reviews]);
+  const myListings = useMemo(()=>sessionUser?.role==='provider'
+    ? providerListings.filter(item=>normalizePhone(item.ownerPhone)===normalizePhone(sessionUser.phone))
+    : [],[providerListings,sessionUser]);
+  const myBookings = useMemo(()=>sessionUser?.role==='provider'
+    ? bookings.filter(item=>myListings.some(listing=>String(listing.id)===String(item.listingId)))
+    : [],[bookings,myListings]);
+  const myReviews = useMemo(()=>sessionUser?.role==='provider'
+    ? reviews.filter(item=>myListings.some(listing=>String(listing.id)===String(item.listingId)))
+    : [],[reviews,myListings]);
+  const loyaltyPoints = bookings.filter(item=>!sessionUser||normalizePhone(item.customerPhone)===normalizePhone(sessionUser.phone)).length*10;
   const categories = [
     {id:'all',label:'Barchasi',icon:SlidersHorizontal},
     {id:'fuel',label:'AYOQSH',icon:Fuel},
     {id:'service',label:'Avtoservis',icon:Wrench},
-    {id:'wash',label:'Avtoyuvish',icon:Droplets}
+    {id:'wash',label:'Avtoyuvish',icon:Droplets},
+    {id:'parts',label:'Avto do‘konlar',icon:ShoppingBag}
   ];
 
+  const addNotification = (title,message) => {
+    setNotifications(current=>[{id:'notice-'+Date.now(),title,message,createdAt:new Date().toISOString(),read:false},...current].slice(0,60));
+  };
   const openAuth = (mode='register') => {
-    setAuthMode(mode);
-    setRegistrationRole('consumer');
-    setAuthMessage('');
-    setAuthOpen(true);
-    setMenuOpen(false);
+    setAuthMode(mode); setRegistrationRole('consumer'); setAuthMessage(''); setAuthOpen(true); setMenuOpen(false);
   };
-
-  const openProviderPanel = () => {
-    setProviderPanelOpen(true);
-    setMenuOpen(false);
-  };
-
+  const openProviderPanel = () => { setProviderPanelOpen(true); setMenuOpen(false); };
   const signOut = () => {
-    setSessionUser(null);
-    setProviderPanelOpen(false);
-    setAppNotice('Demo profilidan chiqdingiz.');
+    setSessionUser(null); setProviderPanelOpen(false); setAppNotice('Demo profilidan chiqdingiz.');
   };
-
-  const handleAuthSubmit = (event) => {
+  const handleAuthSubmit = event => {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const phone = String(form.get('phone')||'').trim();
-    const phoneKey = normalizePhone(phone);
-    const password = String(form.get('password')||'');
-    const passwordConfirm = String(form.get('passwordConfirm')||'');
-
-    if (authMode==='register') {
-      const fullName = String(form.get('fullName')||'').trim();
-      const role = String(form.get('role')||'consumer');
-      const businessName = String(form.get('businessName')||'').trim();
-      const businessAddress = String(form.get('businessAddress')||'').trim();
-
-      if (password.length < 8) {
-        setAuthMessage('Parol kamida 8 ta belgidan iborat bo‘lishi kerak.');
-        return;
-      }
-      if (password !== passwordConfirm) {
-        setAuthMessage('Parollar bir-biriga mos kelmadi.');
-        return;
-      }
-      if (role==='provider' && (!businessName || !businessAddress)) {
-        setAuthMessage('Xizmat taqdim etuvchi uchun tashkilot nomi va manzili majburiy.');
-        return;
-      }
-      if (accounts.some(item => normalizePhone(item.phone)===phoneKey)) {
-        setAuthMessage('Bu telefon raqami bilan demo profil avval yaratilgan. Kirish bo‘limidan foydalaning.');
-        return;
-      }
-
-      const profile = {
-        id:'demo-user-'+Date.now(),
-        fullName,
-        phone,
-        role,
-        ...(role==='provider' ? { businessName, businessAddress } : {}),
-        createdAt:new Date().toISOString()
-      };
-      setAccounts(current => [...current, profile]);
-      setSessionUser(profile);
-      setAuthOpen(false);
-      setAppNotice(role==='provider'
-        ? 'Xizmat taqdim etuvchi demo profili yaratildi. Shaxsiy kabinetingiz ochildi.'
-        : 'Xizmat iste’molchisi demo profili yaratildi.');
-      if (role==='provider') setProviderPanelOpen(true);
+    const form=new FormData(event.currentTarget);
+    const phone=String(form.get('phone')||'').trim();
+    const phoneKey=normalizePhone(phone);
+    const password=String(form.get('password')||'');
+    const passwordConfirm=String(form.get('passwordConfirm')||'');
+    if(authMode==='register'){
+      const fullName=String(form.get('fullName')||'').trim();
+      const role=String(form.get('role')||'consumer');
+      const businessName=String(form.get('businessName')||'').trim();
+      const businessAddress=String(form.get('businessAddress')||'').trim();
+      const businessKind=String(form.get('businessKind')||'service');
+      if(password.length<8){setAuthMessage('Parol kamida 8 ta belgidan iborat bo‘lishi kerak.');return;}
+      if(password!==passwordConfirm){setAuthMessage('Parollar bir-biriga mos kelmadi.');return;}
+      if(role==='provider'&&(!businessName||!businessAddress)){setAuthMessage('Biznes nomi va manzili majburiy.');return;}
+      if(accounts.some(item=>normalizePhone(item.phone)===phoneKey)){setAuthMessage('Bu telefon bilan demo profil mavjud. Kirish bo‘limidan foydalaning.');return;}
+      const profile={id:'demo-user-'+Date.now(),fullName,phone,role,...(role==='provider'?{businessName,businessAddress,businessKind}:{}),createdAt:new Date().toISOString()};
+      setAccounts(current=>[...current,profile]); setSessionUser(profile); setAuthOpen(false);
+      setAppNotice(role==='provider'?'Biznes demo profili yaratildi. Kabinet ochildi.':'Iste’molchi demo profili yaratildi.');
+      if(role==='provider')setProviderPanelOpen(true);
       return;
     }
-
-    const profile = accounts.find(item => normalizePhone(item.phone)===phoneKey);
-    if (!profile) {
-      setAuthMessage('Bu raqam bilan ushbu brauzerda demo profil topilmadi. Avval ro‘yxatdan o‘ting.');
-      return;
-    }
-    setSessionUser(profile);
-    setAuthOpen(false);
-    setAppNotice('Demo profilga kirdingiz. Parol serverda tekshirilmaydi.');
-    if (profile.role==='provider') setProviderPanelOpen(true);
+    const profile=accounts.find(item=>normalizePhone(item.phone)===phoneKey);
+    if(!profile){setAuthMessage('Bu raqam bilan ushbu brauzerda demo profil topilmadi. Avval ro‘yxatdan o‘ting.');return;}
+    setSessionUser(profile);setAuthOpen(false);setAppNotice('Demo profilga kirdingiz. Parol serverda tekshirilmaydi.');
+    if(profile.role==='provider')setProviderPanelOpen(true);
   };
 
-  const startAddService = () => {
-    if (sessionUser?.role!=='provider') {
-      setAppNotice('Yangi xizmat qo‘shish uchun avval xizmat taqdim etuvchi sifatida ro‘yxatdan o‘ting.');
-      openAuth('register');
-      return;
-    }
-    setServiceCoords(null);
-    setServiceMessage('');
-    setServiceFormOpen(true);
-  };
-
-  const useCurrentLocation = () => {
-    if (!navigator.geolocation) {
-      setServiceMessage('Brauzeringiz geolokatsiyani qo‘llamaydi. Xaritadan nuqtani tanlang.');
-      return;
-    }
+  const useCurrentLocation = (forHelp=false) => {
+    if(!navigator.geolocation){setAppNotice('Brauzeringiz geolokatsiyani qo‘llamaydi.');return;}
     navigator.geolocation.getCurrentPosition(
-      position => {
-        setServiceCoords({lat:position.coords.latitude,lng:position.coords.longitude});
-        setServiceMessage('');
+      position=>{
+        const point={lat:position.coords.latitude,lng:position.coords.longitude};
+        if(forHelp)setServiceCoords(point);else setUserLocation(point);
+        setAppNotice(forHelp?'Yordam so‘rovi uchun joylashuv tanlandi.':'Joylashuvingiz olindi. Eng yaqin nuqtalar saralanadi.');
       },
-      () => setServiceMessage('Joylashuv olinmadi. Brauzerda ruxsat bering yoki xaritadan tanlang.'),
+      ()=>setAppNotice('Joylashuv olinmadi. Brauzerda ruxsat bering yoki xaritadan tanlang.'),
       {enableHighAccuracy:true,timeout:10000,maximumAge:60000}
     );
   };
-
-  const handleServiceSubmit = (event) => {
-    event.preventDefault();
+  const startAddService = (item=null) => {
+    if(sessionUser?.role!=='provider'){setAppNotice('Yangi xizmat yoki mahsulot qo‘shish uchun biznes sifatida ro‘yxatdan o‘ting.');openAuth('register');return;}
+    setEditingListing(item);
+    setServiceCoords(item?{lat:Number(item.lat),lng:Number(item.lng)}:null);
     setServiceMessage('');
-    if (sessionUser?.role!=='provider') {
-      setServiceMessage('Bu amal faqat xizmat taqdim etuvchi kabinetidan bajariladi.');
-      return;
-    }
-    if (!serviceCoords) {
-      setServiceMessage('Xaritani bosib xizmat ko‘rsatish joyini belgilang.');
-      return;
-    }
-
-    const form = new FormData(event.currentTarget);
-    const serviceName = String(form.get('serviceName')||'').trim();
-    const categoryValue = String(form.get('category')||'service');
-    const address = String(form.get('address')||'').trim();
-    const phone = String(form.get('phone')||sessionUser.phone).trim();
-    const hours = String(form.get('hours')||'').trim();
-    const detail = String(form.get('detail')||'').trim();
-    const price = Number(form.get('price'));
-    const priceUnit = String(form.get('priceUnit')||'so‘m/xizmat');
-
-    if (!serviceName || !address || !phone || !hours || !Number.isFinite(price) || price<=0) {
-      setServiceMessage('Barcha majburiy maydonlarni to‘ldiring va narxni to‘g‘ri kiriting.');
-      return;
-    }
-
-    const listing = {
-      id:'provider-'+Date.now(),
-      name:serviceName,
-      type:categoryLabels[categoryValue],
-      category:categoryValue,
-      providerName:sessionUser.businessName,
-      businessAddress:sessionUser.businessAddress,
-      address,
-      phone,
-      hours,
-      price,
-      priceUnit,
-      lat:serviceCoords.lat,
-      lng:serviceCoords.lng,
-      detail:detail || serviceName+' xizmati '+sessionUser.businessName+' tomonidan taklif qilinadi.',
-      ownerPhone:sessionUser.phone,
-      ownerId:sessionUser.id,
-      isProviderAdded:true,
-      reviewStatus:'unverified'
+    setServiceFormOpen(true);
+  };
+  const handleServiceSubmit = event => {
+    event.preventDefault(); setServiceMessage('');
+    if(sessionUser?.role!=='provider'){setServiceMessage('Bu amal faqat biznes kabinetidan bajariladi.');return;}
+    if(!serviceCoords){setServiceMessage('Xaritani bosib filial yoki do‘kon joylashuvini belgilang.');return;}
+    const form=new FormData(event.currentTarget);
+    const categoryValue=String(form.get('category')||'service');
+    const serviceName=String(form.get('serviceName')||'').trim();
+    const address=String(form.get('address')||'').trim();
+    const phone=String(form.get('phone')||sessionUser.phone).trim();
+    const hours=String(form.get('hours')||'').trim();
+    const detail=String(form.get('detail')||'').trim();
+    const price=Number(form.get('price'));
+    const priceUnit=String(form.get('priceUnit')||'so‘m/xizmat');
+    const branchName=String(form.get('branchName')||'Asosiy filial').trim();
+    const promo=String(form.get('promotion')||'').trim();
+    const promoCodeValue=String(form.get('promoCode')||'').trim().toUpperCase();
+    if(!serviceName||!address||!phone||!hours||!Number.isFinite(price)||price<=0){setServiceMessage('Majburiy maydonlarni to‘ldiring va narxni to‘g‘ri kiriting.');return;}
+    const listing={
+      ...(editingListing||{}),
+      id:editingListing?.id||'provider-'+Date.now(),
+      name:serviceName,type:categoryLabels[categoryValue],category:categoryValue,
+      providerName:sessionUser.businessName,businessAddress:sessionUser.businessAddress,
+      branchName,address,phone,hours,price,priceUnit,lat:serviceCoords.lat,lng:serviceCoords.lng,
+      detail:detail||serviceName+' — '+sessionUser.businessName,
+      ownerPhone:sessionUser.phone,ownerId:sessionUser.id,isProviderAdded:true,
+      reviewStatus:editingListing?.reviewStatus||'pending',
+      updatedAt:new Date().toISOString(),
+      promotion:promo,promoCode:promoCodeValue,
+      queueMinutes:Math.max(0,Number(form.get('queueMinutes')||0)),
+      ...(categoryValue==='fuel'?{
+        fuel:String(form.get('fuelType')||'AI-92'),
+        availability:String(form.get('availability')||'available')
+      }:{}),
+      ...(categoryValue==='parts'?{
+        isProduct:true,
+        productGroup:String(form.get('productGroup')||'Boshqa ehtiyot qismlar'),
+        productBrand:String(form.get('productBrand')||''),
+        productCompatibility:String(form.get('productCompatibility')||''),
+        stockStatus:String(form.get('stockStatus')||'available'),
+        productCode:String(form.get('productCode')||'')
+      }:{})
     };
-
-    setProviderListings(current => [listing,...current]);
-    setServiceFormOpen(false);
-    setProviderPanelOpen(true);
-    setCategory('all');
-    setQuery('');
-    setSort('name');
-    setSelected(listing);
-    setAppNotice('Xizmat platforma katalogiga qo‘shildi. Hozircha ushbu brauzerda ko‘rinadi va tasdiqlanmagan.');
+    setProviderListings(current=>editingListing
+      ? current.map(item=>String(item.id)===String(editingListing.id)?listing:item)
+      : [listing,...current]);
+    if(editingListing&&favorites.includes(String(listing.id))){
+      addNotification('Sevimli nuqtangiz yangilandi',listing.name+' narxi, mavjudligi yoki ma’lumotlari yangilandi.');
+    }
+    setServiceFormOpen(false);setEditingListing(null);setProviderPanelOpen(true);
+    setCategory('all');setQuery('');setSort('name');setSelected(listing);
+    setAppNotice(categoryValue==='parts'?'Mahsulot demo katalogga qo‘shildi. Xaridorlar do‘kon va mahsulotni qidirishi mumkin.':'Ma’lumot demo katalogga saqlandi. Hozircha faqat shu brauzerda ko‘rinadi.');
   };
-
-  const deleteListing = (listingId) => {
-    setProviderListings(current => current.filter(item => item.id!==listingId));
-    if (selected?.id===listingId) setSelected(null);
-    setAppNotice('Xizmatingiz demo katalogdan o‘chirildi.');
+  const deleteListing = listingId => {
+    setProviderListings(current=>current.filter(item=>String(item.id)!==String(listingId)));
+    if(selected&&String(selected.id)===String(listingId))setSelected(null);
+    setAppNotice('Yozuv demo katalogdan o‘chirildi.');
   };
+  const toggleFavorite = item => {
+    const id=String(item.id);
+    setFavorites(current=>{
+      const exists=current.includes(id);
+      const next=exists?current.filter(value=>value!==id):[...current,id];
+      addNotification(exists?'Sevimlilardan olib tashlandi':'Sevimlilarga qo‘shildi',item.name+(exists?' ro‘yxatdan olib tashlandi.':' kuzatuv ro‘yxatiga qo‘shildi. Narx va takliflar yangilansa, demo bildirishnoma chiqadi.'));
+      return next;
+    });
+  };
+  const requestBooking = event => {
+    event.preventDefault();
+    if(!sessionUser){setBookingOpen(false);openAuth('register');setAppNotice('Band qilish so‘rovi uchun avval demo profil yarating.');return;}
+    if(!selected)return;
+    const form=new FormData(event.currentTarget);
+    const requestedTime=String(form.get('requestedTime')||'');
+    const note=String(form.get('note')||'').trim();
+    const booking={id:'booking-'+Date.now(),listingId:selected.id,listingName:selected.name,providerName:selected.providerName||selected.name,providerPhone:selected.phone,customerName:sessionUser.fullName,customerPhone:sessionUser.phone,requestedTime,note,status:'new',createdAt:new Date().toISOString()};
+    setBookings(current=>[booking,...current]);setBookingOpen(false);
+    addNotification('Band qilish so‘rovi yaratildi',selected.name+' uchun so‘rov demo qurilmada saqlandi.');
+    setAppNotice('Band qilish so‘rovi demo tarzda saqlandi. Bu xabar biznesga yuborilmadi.');
+  };
+  const submitReview = event => {
+    event.preventDefault();
+    if(!selected)return;
+    if(!sessionUser){openAuth('register');setAppNotice('Baholash uchun demo profilga kiring.');return;}
+    if(reviews.some(item=>String(item.listingId)===String(selected.id)&&normalizePhone(item.customerPhone)===normalizePhone(sessionUser.phone))){
+      setAppNotice('Bu demo profilingiz bilan ushbu nuqtani avval baholagansiz.');return;
+    }
+    const form=new FormData(event.currentTarget);
+    const message=String(form.get('reviewMessage')||'').trim();
+    const review={id:'review-'+Date.now(),listingId:selected.id,listingName:selected.name,customerName:sessionUser.fullName,customerPhone:sessionUser.phone,rating:Number(reviewRating),message,createdAt:new Date().toISOString(),status:'pending'};
+    setReviews(current=>[review,...current]);setReviewMessage('');
+    addNotification('Baholashingiz qabul qilindi','Fikr demo tizimida saqlandi va moderatsiyani kutmoqda.');
+    setAppNotice('Fikringiz demo katalogga yuborildi. Ommaga chiqishidan oldin moderatsiya qilinishi kerak.');
+  };
+  const submitHelpRequest = event => {
+    event.preventDefault();
+    const form=new FormData(event.currentTarget);
+    const type=String(form.get('helpType')||'Evakuator');
+    const phone=String(form.get('helpPhone')||sessionUser?.phone||'').trim();
+    const address=String(form.get('helpAddress')||'').trim();
+    const note=String(form.get('helpNote')||'').trim();
+    const request={id:'help-'+Date.now(),type,phone,address,note,location:serviceCoords,createdAt:new Date().toISOString(),status:'demo'};
+    setHelpRequests(current=>[request,...current]);setHelpOpen(false);
+    setAppNotice('Yo‘l-yordam so‘rovi demo qurilmada qayd etildi. Dispetcherga yoki qutqaruv xizmatiga yuborilmadi.');
+    addNotification('Yo‘l-yordam so‘rovi qayd etildi','So‘rov faqat ushbu brauzerda saqlandi; haqiqiy dispetcher ulanmagan.');
+  };
+  const applyPromo = event => {
+    event.preventDefault();
+    const code=promoCode.trim().toUpperCase();
+    const match=allPlaces.find(item=>item.promoCode&&item.promoCode.toUpperCase()===code);
+    setPromoResult(match?'Kod topildi: '+match.name+' — '+(match.promotion||'Aksiya shartlarini biznes bilan aniqlashtiring.'):'Bu kod demo katalogdan topilmadi.');
+  };
+  const moderateListing = (id,approved) => {
+    setProviderListings(current=>current.map(item=>String(item.id)===String(id)?{...item,reviewStatus:approved?'approved':'rejected',verified:approved}:item));
+    addNotification('Moderatsiya yangilandi',approved?'Yozuv demo rejimida tasdiqlandi.':'Yozuv demo rejimida rad etildi.');
+  };
+  const moderateReview = (id,approved) => {
+    setReviews(current=>current.map(item=>item.id===id?{...item,status:approved?'approved':'rejected'}:item));
+  };
+  const updateBookingStatus = (id,status) => setBookings(current=>current.map(item=>item.id===id?{...item,status}:item));
+
+  const unreadCount=notifications.filter(item=>!item.read).length;
+  const pendingListings=providerListings.filter(item=>item.reviewStatus!=='approved'&&item.reviewStatus!=='rejected');
+  const pendingReviews=reviews.filter(item=>item.status==='pending');
+  const renderCategoryIcon = item => item.category==='fuel'?<Fuel/>:item.category==='wash'?<Droplets/>:item.category==='parts'?<ShoppingBag/>:<Wrench/>;
+  const statusLabel = value => value==='available'?'Mavjud':value==='limited'?'Kam qoldi':value==='out'?'Mavjud emas':value==='rejected'?'Rad etildi':value==='approved'?'Tasdiqlangan':'Tekshiruvda';
 
   return <div className="app-shell">
     <header className="topbar">
-      <a className="brand" href="#" aria-label="BARAKA bosh sahifa">
-        <span className="brand-mark">B</span>
-        <span>BARAKA<small>TERMIZ AVTO XIZMATLARI</small></span>
-      </a>
-      <nav aria-label="Asosiy navigatsiya">
-        <a href="#services">Xizmatlar</a>
-        <a href="#map">Xarita</a>
-        <a href="#about">Loyiha haqida</a>
-      </nav>
+      <a className="brand" href="#" aria-label="BARAKA bosh sahifa"><span className="brand-mark">B</span><span>BARAKA<small>TERMIZ AVTO XIZMATLARI</small></span></a>
+      <nav aria-label="Asosiy navigatsiya"><a href="#services">Katalog</a><a href="#map">Xarita</a><a href="#offers">Aksiyalar</a><a href="#about">Loyiha haqida</a></nav>
       <div className="header-actions">
-        {sessionUser ? <>
+        <button className="icon-action" type="button" onClick={()=>setNotificationOpen(true)} aria-label="Bildirishnomalar"><Bell size={17}/>{unreadCount>0&&<i>{unreadCount}</i>}</button>
+        {sessionUser?<>
           {sessionUser.role==='provider'&&<button className="login-btn" type="button" onClick={openProviderPanel}><LayoutDashboard size={16}/> Kabinet</button>}
           <span className="user-chip"><span className="user-dot"/>{sessionUser.fullName}</span>
           <button className="login-btn signout-btn" type="button" onClick={signOut}><LogOut size={15}/> Chiqish</button>
-        </> : <>
+        </>:<>
           <button className="login-btn" type="button" onClick={()=>openAuth('login')}><LogIn size={16}/> Kirish</button>
           <button className="header-cta" type="button" onClick={()=>openAuth('register')}><UserPlus size={16}/> Ro‘yxatdan o‘tish</button>
         </>}
@@ -319,235 +365,197 @@ function App() {
     </header>
 
     {menuOpen&&<div className="mobile-nav">
-      <a href="#services" onClick={()=>setMenuOpen(false)}>Xizmatlar</a>
-      <a href="#map" onClick={()=>setMenuOpen(false)}>Xarita</a>
-      <a href="#about" onClick={()=>setMenuOpen(false)}>Loyiha haqida</a>
-      {sessionUser?.role==='provider'&&<button type="button" onClick={openProviderPanel}><LayoutDashboard size={16}/> Taqdim etuvchi kabineti</button>}
-      {sessionUser
-        ? <button type="button" onClick={signOut}><LogOut size={16}/> Chiqish</button>
-        : <><button type="button" onClick={()=>openAuth('login')}><LogIn size={16}/> Kirish</button><button className="mobile-register" type="button" onClick={()=>openAuth('register')}><UserPlus size={16}/> Ro‘yxatdan o‘tish</button></>}
+      <a href="#services" onClick={()=>setMenuOpen(false)}>Katalog</a><a href="#map" onClick={()=>setMenuOpen(false)}>Xarita</a><a href="#offers" onClick={()=>setMenuOpen(false)}>Aksiyalar</a><a href="#about" onClick={()=>setMenuOpen(false)}>Loyiha haqida</a>
+      {sessionUser?.role==='provider'&&<button type="button" onClick={openProviderPanel}><LayoutDashboard size={16}/> Biznes kabineti</button>}
+      {sessionUser?<button type="button" onClick={signOut}><LogOut size={16}/> Chiqish</button>:<><button type="button" onClick={()=>openAuth('login')}><LogIn size={16}/> Kirish</button><button className="mobile-register" type="button" onClick={()=>openAuth('register')}><UserPlus size={16}/> Ro‘yxatdan o‘tish</button></>}
     </div>}
 
     <main>
       <section className="hero">
         <div className="hero-copy">
-          <div className="eyebrow"><span/> TERMIZ UCHUN YANGI QULAYLIK</div>
-          <h1>Yo‘lingizda kerakli<br/><em>xizmat — BARAKA.</em></h1>
-          <p>Yaqin atrofdagi AYOQSH, avtoservis va avtoyuvish shoxobchalarini bir joydan toping.</p>
-          <div className="hero-buttons">
-            <a className="primary-btn" href="#services">Xizmatlarni ko‘rish <ArrowUpRight size={17}/></a>
-            <button className="secondary-btn" type="button" onClick={()=>sessionUser?.role==='provider'?openProviderPanel():openAuth('register')}>
-              {sessionUser?.role==='provider'?<LayoutDashboard size={16}/>:<UserPlus size={16}/>}
-              {sessionUser?.role==='provider'?'Kabinetni ochish':'Hisob yaratish'}
-            </button>
-          </div>
-          <div className="hero-stats">
-            <div><b>2</b><span>Foydalanuvchi turi</span></div>
-            <div><b>Termiz</b><span>Asosiy hudud</span></div>
-            <div><b>24/7</b><span>Qulay qidiruv</span></div>
-          </div>
+          <div className="eyebrow"><span/> TERMIZ HAYDOVCHILARI UCHUN</div>
+          <h1>Yo‘lingizdagi<br/><em>barcha qulaylik — BARAKA.</em></h1>
+          <p>Yoqilg‘i, avtoservis, avtoyuvish, ehtiyot qismlar va avtomobil aksessuarlari — barchasi bitta platformada.</p>
+          <div className="hero-buttons"><a className="primary-btn" href="#services">Katalogni ko‘rish <ArrowUpRight size={17}/></a><button className="secondary-btn" type="button" onClick={()=>setHelpOpen(true)}><LifeBuoy size={16}/> Yo‘lda yordam kerakmi?</button></div>
+          <div className="hero-stats"><div><b>5</b><span>Yo‘nalish</span></div><div><b>Termiz</b><span>Asosiy hudud</span></div><div><b>24/7</b><span>Qidiruv imkoniyati</span></div></div>
         </div>
-        <div className="hero-art">
-          <div className="orbit orbit-one"/><div className="orbit orbit-two"/>
-          <div className="road-card">
-            <div className="road-top"><span>BARAKA MAP</span><MapPin size={17}/></div>
-            <div className="road-lines"><i/><i/><i/></div>
-            <div className="road-pin pin-a"><Fuel size={17}/></div>
-            <div className="road-pin pin-b"><Wrench size={17}/></div>
-            <div className="road-pin pin-c"><Droplets size={17}/></div>
-            <div className="road-label">TERMIZ · UZBEKISTAN</div>
-          </div>
-          <div className="floating-note"><span className="live-dot"/> Xizmatlarni tez toping</div>
-          <div className="glass-chip"><ShieldCheck size={15}/> Iste’molchi va taqdim etuvchi uchun</div>
+        <div className="hero-art"><div className="orbit orbit-one"/><div className="orbit orbit-two"/>
+          <div className="road-card"><div className="road-top"><span>BARAKA MAP</span><MapPin size={17}/></div><div className="road-lines"><i/><i/><i/></div><div className="road-pin pin-a"><Fuel size={17}/></div><div className="road-pin pin-b"><Wrench size={17}/></div><div className="road-pin pin-c"><ShoppingBag size={17}/></div><div className="road-label">TERMIZ · UZBEKISTAN</div></div>
+          <div className="floating-note"><span className="live-dot"/> Kerakli joyni tez toping</div><div className="glass-chip"><ShieldCheck size={15}/> Haydovchi va biznes uchun yagona maydon</div>
         </div>
       </section>
 
+      <section className="quick-services">
+        <button onClick={()=>{setCategory('fuel');document.getElementById('services')?.scrollIntoView({behavior:'smooth'});}}><Fuel/><span>Yoqilg‘i</span></button>
+        <button onClick={()=>{setCategory('service');document.getElementById('services')?.scrollIntoView({behavior:'smooth'});}}><Wrench/><span>Servis</span></button>
+        <button onClick={()=>{setCategory('wash');document.getElementById('services')?.scrollIntoView({behavior:'smooth'});}}><Droplets/><span>Avtoyuvish</span></button>
+        <button onClick={()=>{setCategory('parts');document.getElementById('services')?.scrollIntoView({behavior:'smooth'});}}><ShoppingBag/><span>Ehtiyot qismlar</span></button>
+        <button onClick={()=>setHelpOpen(true)}><LifeBuoy/><span>Yo‘l yordami</span></button>
+      </section>
+
       <section id="services" className="services-section">
-        <div className="section-heading">
-          <div><div className="eyebrow">QIDIRUV VA TANLOV</div><h2>Kerakli xizmatni toping</h2></div>
-          <div className="section-actions">
-            <span className="result-count">{filtered.length} ta natija</span>
-            {sessionUser?.role==='provider'
-              ? <button className="add-place-btn" type="button" onClick={startAddService}><Plus size={17}/> Xizmat qo‘shish</button>
-              : <button className="add-place-btn" type="button" onClick={()=>openAuth('register')}><Store size={16}/> Xizmat taqdim etuvchimisiz?</button>}
+        <div className="section-heading"><div><div className="eyebrow">BARAKA KATALOGI</div><h2>Kerakli joy yoki mahsulotni toping</h2></div>
+          <div className="section-actions"><span className="result-count">{filtered.length} ta natija</span>
+            {sessionUser?.role==='provider'?<button className="add-place-btn" type="button" onClick={()=>startAddService()}><Plus size={17}/> Xizmat / mahsulot qo‘shish</button>:<button className="add-place-btn" type="button" onClick={()=>openAuth('register')}><Store size={16}/> Biznesingizni qo‘shing</button>}
           </div>
         </div>
         {appNotice&&<div className="app-notice" role="status"><ShieldCheck size={15}/><span>{appNotice}</span><button type="button" onClick={()=>setAppNotice('')} aria-label="Xabarni yopish"><X size={14}/></button></div>}
-        <div className="search-row">
-          <div className="search-box"><Search size={19}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Xizmat, shoxobcha yoki manzil qidiring" aria-label="Xizmat yoki manzil qidiring"/></div>
-          <label className="sort-box"><SlidersHorizontal size={17}/><select value={sort} onChange={e=>setSort(e.target.value)} aria-label="Saralash"><option value="name">Nomi bo‘yicha</option><option value="price">Narxi bo‘yicha</option></select></label>
+        <div className="search-row"><div className="search-box"><Search size={19}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Xizmat, mahsulot, do‘kon yoki manzil..." aria-label="Xizmat, mahsulot yoki manzil qidiring"/></div>
+          <label className="sort-box"><SlidersHorizontal size={17}/><select value={sort} onChange={e=>setSort(e.target.value)} aria-label="Saralash"><option value="name">Nomi bo‘yicha</option><option value="price">Narxi: arzondan</option><option value="rating">Reyting bo‘yicha</option><option value="nearest" disabled={!userLocation}>Eng yaqini</option></select></label>
         </div>
-        <div className="category-tabs">{categories.map(c=><button key={c.id} className={category===c.id?'active':''} onClick={()=>setCategory(c.id)}><c.icon size={16}/>{c.label}</button>)}</div>
+        <div className="catalog-toolbar"><div className="category-tabs">{categories.map(c=><button key={c.id} className={category===c.id?'active':''} onClick={()=>setCategory(c.id)}><c.icon size={16}/>{c.label}</button>)}</div>
+          <button className={'favorites-filter '+(favoritesOnly?'active':'')} onClick={()=>setFavoritesOnly(!favoritesOnly)}><Heart size={15} fill={favoritesOnly?'currentColor':'none'}/> Sevimlilar</button>
+          <button className="nearby-btn" onClick={()=>useCurrentLocation(false)}><LocateFixed size={15}/> Yaqinimdagilar</button>
+        </div>
         <div className="content-grid">
           <div className="place-list">
-            {filtered.map((p,index)=><article style={{'--item-index':index}} className={'place-card '+(selected?.id===p.id?'chosen':'')} key={p.id} onClick={()=>setSelected(p)}>
-              <div className={'place-icon '+p.category}>{p.category==='fuel'?<Fuel/>:p.category==='service'?<Wrench/>:<Droplets/>}</div>
-              <div className="place-info">
-                <div className="place-title"><h3>{p.name}</h3><span>{p.type}</span>{p.isProviderAdded&&<span className="submitted-badge">Yangi · tekshirilmagan</span>}</div>
-                {p.providerName&&<p className="provider-label"><Store size={13}/>{p.providerName}</p>}
-                <p><MapPin size={14}/>{p.address}</p>
-                <div className="place-meta"><span><Clock3 size={13}/>{p.hours}</span>{p.price!=null&&<b>{Number(p.price).toLocaleString('uz-UZ')} {p.priceUnit||'so‘m'}</b>}</div>
-              </div>
-              <button className="arrow-btn" aria-label={p.name+' tafsilotlari'} onClick={e=>{e.stopPropagation();setSelected(p)}}><ArrowUpRight size={17}/></button>
-            </article>)}
-            {filtered.length===0&&<div className="empty-state">Mos xizmat topilmadi. Boshqa so‘z bilan qidirib ko‘ring.</div>}
+            {filtered.map((p,index)=>{
+              const rating=averageRating(reviews,p.id);
+              const reviewCount=reviews.filter(item=>String(item.listingId)===String(p.id)&&item.status!=='rejected').length;
+              return <article style={{'--item-index':index}} className={'place-card '+(selected?.id===p.id?'chosen':'')} key={p.id} onClick={()=>setSelected(p)}>
+                <div className={'place-icon '+p.category}>{renderCategoryIcon(p)}</div>
+                <div className="place-info">
+                  <div className="place-title"><h3>{p.name}</h3><span>{p.type}</span>{p.verified&&<span className="verified-badge"><BadgeCheck size={12}/> Tasdiqlangan</span>}{p.isProviderAdded&&!p.verified&&<span className="submitted-badge">Tekshiruvda</span>}</div>
+                  {p.providerName&&<p className="provider-label"><Store size={13}/>{p.providerName}{p.branchName?' · '+p.branchName:''}</p>}
+                  <p><MapPin size={14}/>{p.address}</p>
+                  <div className="place-meta"><span><Clock3 size={13}/>{p.hours}</span>{p.price!=null&&<b>{formatPrice(p.price)} {p.priceUnit||'so‘m'}</b>}</div>
+                  <div className="card-extra"><Stars value={rating} count={reviewCount}/>{p.category==='fuel'&&<span className={'availability '+(p.availability||'unknown')}>{statusLabel(p.availability||'unknown')}</span>}{p.category==='parts'&&<span className={'availability '+(p.stockStatus||'unknown')}>{statusLabel(p.stockStatus||'unknown')}</span>}{p.promotion&&<span className="promo-mini"><Percent size={12}/>{p.promotion}</span>}</div>
+                </div>
+                <button className={'favorite-btn '+(favorites.includes(String(p.id))?'active':'')} aria-label="Sevimlilarga qo‘shish" onClick={e=>{e.stopPropagation();toggleFavorite(p);}}><Heart size={17} fill={favorites.includes(String(p.id))?'currentColor':'none'}/></button>
+                <button className="arrow-btn" aria-label={p.name+' tafsilotlari'} onClick={e=>{e.stopPropagation();setSelected(p);}}><ArrowUpRight size={17}/></button>
+              </article>;
+            })}
+            {filtered.length===0&&<div className="empty-state">Mos natija topilmadi. Filtrni o‘zgartiring yoki boshqa so‘z bilan qidiring.</div>}
           </div>
           <div id="map" className="map-panel">
-            <div className="map-heading"><div><b>Termiz xaritasi</b><span>Joylashuvlar namunaviy va foydalanuvchi kiritgan nuqtalar</span></div><Navigation size={18}/></div>
-            <MapContainer center={[37.224,67.278]} zoom={13} scrollWheelZoom={false} zoomControl={true}>
+            <div className="map-heading"><div><b>Termiz xaritasi</b><span>Nuqtalar demo yoki biznes kiritgan ma’lumotlardan iborat</span></div><Navigation size={18}/></div>
+            <MapContainer center={userLocation?[userLocation.lat,userLocation.lng]:[37.224,67.278]} zoom={13} scrollWheelZoom={false}>
               <TileLayer attribution='&copy; OpenStreetMap' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"/>
-              {filtered.map(p=><Marker key={p.id} position={[Number(p.lat),Number(p.lng)]} icon={mapIcon} eventHandlers={{click:()=>setSelected(p)}}>
-                <Popup><b>{p.name}</b><br/>{p.address}</Popup>
-              </Marker>)}
+              {userLocation&&<Marker position={[userLocation.lat,userLocation.lng]}><Popup>Sizning joylashuvingiz</Popup></Marker>}
+              {filtered.filter(p=>Number.isFinite(Number(p.lat))&&Number.isFinite(Number(p.lng))).map(p=><Marker key={p.id} position={[Number(p.lat),Number(p.lng)]} icon={mapIcon} eventHandlers={{click:()=>setSelected(p)}}><Popup><b>{p.name}</b><br/>{p.address}</Popup></Marker>)}
             </MapContainer>
             {selected&&<div className="map-selection"><b>{selected.name}</b><span>{selected.address}</span><button onClick={()=>setSelected(null)}>Yopish</button></div>}
           </div>
         </div>
       </section>
 
-      <section className="role-explainer">
-        <div className="role-card"><Users size={22}/><div><b>Xizmat iste’molchisi</b><p>Kerakli xizmatlarni qidiradi, narx va manzillarni solishtiradi.</p></div></div>
-        <div className="role-card"><Store size={22}/><div><b>Xizmat taqdim etuvchi</b><p>Shaxsiy kabinetidan shoxobcha va xizmatlarini qo‘shadi, ma’lumotlarini yangilaydi.</p></div></div>
+      <section className="feature-strip">
+        <div><Gauge/><b>Narxlarni solishtirish</b><span>Yoqilg‘i va mahsulot narxlarini taqqoslang.</span></div>
+        <div><CalendarClock/><b>Oldindan band qilish</b><span>Servisga tashrif bo‘yicha so‘rov yuboring.</span></div>
+        <div><BadgeCheck/><b>Tekshiruv tizimi</b><span>Biznes va mijoz fikrlarini moderatsiya qilish.</span></div>
+        <div><Activity/><b>Jonli holat</b><span>Yoqilg‘i va mahsulot mavjudligini yangilash.</span></div>
       </section>
 
-      <section id="about" className="about-strip">
-        <div><div className="eyebrow">BARAKA HAQIDA</div><h2>Haydovchilar va xizmatlar<br/>uchun bitta platforma.</h2></div>
-        <p>BARAKA — Termiz haydovchilariga xizmat ko‘rsatish nuqtalarini topish va xizmat taqdim etuvchilarga o‘z xizmatlarini namoyish qilish imkonini beruvchi raqamli platforma.</p>
+      <section id="offers" className="offers-section">
+        <div className="offers-copy"><div className="eyebrow">BARAKA BONUS</div><h2>Aksiyalar va sodiqlik imkoniyatlari</h2><p>Bizneslar promo-kod va chegirmalarni joylaydi. Xaridorlar band qilish so‘rovlari orqali demo bonus ballar to‘playdi.</p>
+          <div className="loyalty-points"><Wallet size={19}/><div><b>{loyaltyPoints} ball</b><span>Demo hisobingizdagi bonuslar</span></div></div>
+        </div>
+        <form className="promo-check-form" onSubmit={applyPromo}><label>Promo-kodni tekshiring</label><div><input value={promoCode} onChange={e=>setPromoCode(e.target.value)} placeholder="Masalan, BARAKA10"/><button type="submit"><Tags size={16}/> Tekshirish</button></div>{promoResult&&<p>{promoResult}</p>}<small>Promo-kodlar bizneslar tomonidan kiritiladi. Chegirma shartini do‘kon bilan tasdiqlang.</small></form>
       </section>
+
+      <section className="road-help-section">
+        <div className="road-help-icon"><LifeBuoy size={28}/></div><div><div className="eyebrow">YO‘LDA QOLIB KETDINGIZMI?</div><h2>Yo‘l-transport yordamini toping</h2><p>Evakuator, shina ta’miri, akkumulyator va mobil usta xizmatlariga so‘rov tayyorlash.</p></div><button className="primary-btn" onClick={()=>setHelpOpen(true)}>Yordam so‘rash <ArrowUpRight size={16}/></button>
+      </section>
+
+      <section className="role-explainer">
+        <div className="role-card"><Users size={22}/><div><b>Xizmat iste’molchisi</b><p>Qidiradi, narxlarni solishtiradi, sevimlilarga qo‘shadi, band qiladi va baholaydi.</p></div></div>
+        <div className="role-card"><Store size={22}/><div><b>Xizmat taqdim etuvchi</b><p>Filiallar, ish vaqti, narx, mavjudlik va xizmatlarini biznes kabinetidan boshqaradi.</p></div></div>
+        <div className="role-card"><ShoppingBag size={22}/><div><b>Avto ehtiyot qismlar do‘koni</b><p>Mahsulot, brend, mos avtomobil, zaxira va narxlarni katalogga joylaydi.</p></div></div>
+      </section>
+
+      <section id="about" className="about-strip"><div><div className="eyebrow">BARAKA HAQIDA</div><h2>Haydovchi va avtomobil biznesi<br/>uchun bitta platforma.</h2></div><p>BARAKA — Termiz haydovchilariga yoqilg‘i, servis, yuvish, ehtiyot qismlar va favqulodda yo‘l yordamini topish, bizneslarga esa o‘z xizmatlari va mahsulotlarini namoyish etish imkonini beruvchi raqamli platforma.</p></section>
     </main>
 
-    <footer>
-      <a className="brand" href="#"><span className="brand-mark">B</span><span>BARAKA<small>TERMIZ AVTO XIZMATLARI</small></span></a>
-      <span>© 2026 BARAKA. Dastlabki demo versiya.</span>
-      {sessionUser?.role==='provider'&&<button className="footer-auth" type="button" onClick={openProviderPanel}>Taqdim etuvchi kabineti <ArrowUpRight size={14}/></button>}
-      <span className="footer-note">Ko‘rsatilgan yangi xizmatlar demo va tasdiqlanmagan bo‘lishi mumkin.</span>
-    </footer>
+    <footer><a className="brand" href="#"><span className="brand-mark">B</span><span>BARAKA<small>TERMIZ AVTO XIZMATLARI</small></span></a><span>© 2026 BARAKA. Dastlabki demo versiya.</span><button className="footer-auth" type="button" onClick={()=>setAdminOpen(true)}>Moderator paneli <ShieldCheck size={14}/></button><span className="footer-note">Demo yozuvlar real narx yoki tasdiqlangan biznes deb qabul qilinmasin.</span></footer>
 
     {selected&&<div className="detail-drawer">
-      <button className="drawer-close" onClick={()=>setSelected(null)} aria-label="Yopish"><X/></button>
-      <div className="eyebrow">XIZMAT MA’LUMOTI</div>
+      <button className="drawer-close" onClick={()=>{setSelected(null);setReviewMessage('');}} aria-label="Yopish"><X/></button>
+      <div className="eyebrow">{selected.category==='parts'?'MAHSULOT / DO‘KON MA’LUMOTI':'XIZMAT MA’LUMOTI'}</div>
       <h2>{selected.name}</h2>
-      {selected.providerName&&<p><Store size={15}/>{selected.providerName}</p>}
-      <p><MapPin size={15}/>{selected.address}</p>
-      <p><Clock3 size={15}/>{selected.hours}</p>
-      {selected.price!=null&&<p><CircleDollarSign size={15}/>{Number(selected.price).toLocaleString('uz-UZ')} {selected.priceUnit||'so‘m'}</p>}
+      {selected.providerName&&<p><Store size={15}/>{selected.providerName}{selected.branchName?' · '+selected.branchName:''}</p>}
+      <p><MapPin size={15}/>{selected.address}</p><p><Clock3 size={15}/>{selected.hours}</p>
+      {selected.price!=null&&<p><CircleDollarSign size={15}/>{formatPrice(selected.price)} {selected.priceUnit||'so‘m'}</p>}
+      {selected.category==='fuel'&&<p><Fuel size={15}/>{selected.fuel||'Yoqilg‘i turi ko‘rsatilmagan'} · <b>{statusLabel(selected.availability||'unknown')}</b></p>}
+      {selected.category==='parts'&&<><p><Package size={15}/>{selected.productGroup||'Ehtiyot qism'} · {selected.productBrand||'Brend ko‘rsatilmagan'}</p><p><Check size={15}/>Mosligi: {selected.productCompatibility||'Aniqlashtiriladi'} · {statusLabel(selected.stockStatus||'unknown')}</p></>}
+      {selected.queueMinutes>0&&<p><Clock3 size={15}/>Taxminiy navbat: {selected.queueMinutes} daqiqa</p>}
+      <Stars value={averageRating(reviews,selected.id)} count={reviews.filter(item=>String(item.listingId)===String(selected.id)&&item.status!=='rejected').length}/>
+      {selected.promotion&&<div className="drawer-promo"><Percent size={15}/><b>{selected.promotion}</b>{selected.promoCode&&<span>Promo-kod: {selected.promoCode}</span>}</div>}
       <p>{selected.detail}</p>
-      {(selected.isProviderAdded||selected.isDemo||selected.isUserAdded)&&<p className="pending-note">{selected.isDemo?'Demo ma’lumot: narx, telefon va joylashuv tasdiqlanmagan.':'Foydalanuvchi kiritgan ma’lumot. Hozircha demo katalogida tasdiqlanmagan.'}</p>}
-      <a href={'tel:'+selected.phone} className="primary-btn"><Phone size={16}/> {selected.phone}</a>
+      {(selected.isProviderAdded||selected.isDemo||selected.isUserAdded)&&<p className="pending-note">{selected.isDemo?'Demo ma’lumot: narx, telefon, mavjudlik va joylashuv tasdiqlanmagan.':selected.verified?'Biznes ma’lumoti demo moderator panelida tasdiqlangan.':'Biznes kiritgan ma’lumot. Hozircha demo katalogida tasdiqlanmagan.'}</p>}
+      <div className="drawer-actions"><button className="secondary-btn" onClick={()=>toggleFavorite(selected)}><Heart size={15} fill={favorites.includes(String(selected.id))?'currentColor':'none'}/>{favorites.includes(String(selected.id))?'Sevimlidan olish':'Sevimliga saqlash'}</button><button className="primary-btn" onClick={()=>setBookingOpen(true)}><CalendarClock size={15}/> Band qilish</button></div>
+      {selected.phone&&<a href={'tel:'+selected.phone} className="primary-btn call-btn"><Phone size={16}/> {selected.phone}</a>}
+      <form className="review-form" onSubmit={submitReview}><b>Fikr va baho qoldiring</b><label>Reyting<select value={reviewRating} onChange={e=>setReviewRating(e.target.value)}><option value="5">5 — A’lo</option><option value="4">4 — Yaxshi</option><option value="3">3 — O‘rtacha</option><option value="2">2 — Yomon</option><option value="1">1 — Juda yomon</option></select></label><textarea name="reviewMessage" rows="2" value={reviewMessage} onChange={e=>setReviewMessage(e.target.value)} placeholder="Tajriba va fikringiz..."/><button type="submit" className="auth-submit"><Star size={15}/> Baholashni yuborish</button></form>
+      <div className="recent-reviews"><b>So‘nggi fikrlar</b>{reviews.filter(item=>String(item.listingId)===String(selected.id)&&item.status==='approved').slice(0,3).map(item=><div key={item.id}><Stars value={item.rating}/><span>{item.message||'Izoh qoldirilmagan'}</span><small>{item.customerName}</small></div>)}{!reviews.some(item=>String(item.listingId)===String(selected.id)&&item.status==='approved')&&<small>Hozircha tasdiqlangan fikr yo‘q.</small>}</div>
     </div>}
 
-    {authOpen&&<div className="auth-overlay" onMouseDown={e=>{if(e.target===e.currentTarget)setAuthOpen(false);}}>
-      <section className="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-title">
-        <button className="auth-close" type="button" onClick={()=>setAuthOpen(false)} aria-label="Oynani yopish"><X size={19}/></button>
-        <div className="auth-brand"><span className="brand-mark">B</span><span>BARAKA<small>FOYDALANUVCHI KABINETI</small></span></div>
-        <div className="auth-tabs">
-          <button type="button" className={authMode==='register'?'active':''} onClick={()=>{setAuthMode('register');setAuthMessage('');}}><UserPlus size={15}/> Ro‘yxatdan o‘tish</button>
-          <button type="button" className={authMode==='login'?'active':''} onClick={()=>{setAuthMode('login');setAuthMessage('');}}><LogIn size={15}/> Kirish</button>
-        </div>
-        <div className="auth-heading">
-          <div className="eyebrow">{authMode==='register'?'FOYDALANUVCHI TURINI TANLANG':'XUSH KELIBSIZ'}</div>
-          <h2 id="auth-title">{authMode==='register'?'BARAKA’ga qo‘shiling':'Demo profilingizga kiring'}</h2>
-          <p>{authMode==='register'?'Iste’molchi yoki xizmat taqdim etuvchi sifatida ro‘yxatdan o‘ting.':'Ushbu brauzerda oldin yaratilgan demo profilingizni tanlang.'}</p>
-        </div>
-        <form className="auth-form" onSubmit={handleAuthSubmit}>
-          {authMode==='register'&&<>
-            <label>Foydalanuvchi turi
-              <select name="role" className="role-select" value={registrationRole} onChange={event=>setRegistrationRole(event.target.value)}>
-                <option value="consumer">Xizmat iste’molchisi</option>
-                <option value="provider">Xizmat taqdim etuvchi</option>
-              </select>
-            </label>
-            <label>Ism va familiya<input name="fullName" type="text" placeholder="Masalan, Ali Valiyev" autoComplete="name" required/></label>
-            {registrationRole==='provider'&&<>
-              <label>Tashkilot yoki shoxobcha nomi<input name="businessName" type="text" placeholder="Masalan, Termiz Avto Servis" required/></label>
-              <label>Tashkilotning asosiy manzili<input name="businessAddress" type="text" placeholder="Termiz shahri, ko‘cha, mo‘ljal" required/></label>
-            </>}
-          </>}
-          <label>Telefon raqami<input name="phone" type="tel" placeholder="+998 90 123 45 67" autoComplete="tel" pattern="[+0-9 ()-]{9,20}" required/></label>
-          <label>Parol<input name="password" type="password" placeholder="Kamida 8 ta belgi" autoComplete={authMode==='register'?'new-password':'current-password'} minLength={8} required/></label>
-          {authMode==='register'&&<label>Parolni takrorlang<input name="passwordConfirm" type="password" placeholder="Parolni qayta kiriting" autoComplete="new-password" minLength={8} required/></label>}
-          <button className="auth-submit" type="submit">{authMode==='register'?'Demo profil yaratish':'Demo profilga kirish'} <ArrowUpRight size={17}/></button>
-        </form>
-        {authMessage&&<div className="auth-message" role="status">{authMessage}</div>}
-        <div className="auth-notice"><ShieldCheck size={16}/><span>Demo rejimi: parol serverda tekshirilmaydi va saqlanmaydi. Profil va xizmatlar faqat shu brauzerda saqlanadi. Haqiqiy hisoblar uchun xavfsiz backend va telefon tasdig‘i kerak.</span></div>
-        <p className="auth-switch">{authMode==='register'?'Profilingiz bormi?':'Yangi foydalanuvchimisiz?'} <button type="button" onClick={()=>{setAuthMode(authMode==='register'?'login':'register');setAuthMessage('');}}>{authMode==='register'?'Kirish':'Ro‘yxatdan o‘tish'}</button></p>
-      </section>
-    </div>}
+    {authOpen&&<div className="auth-overlay" onMouseDown={e=>{if(e.target===e.currentTarget)setAuthOpen(false);}}><section className="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+      <button className="auth-close" type="button" onClick={()=>setAuthOpen(false)} aria-label="Oynani yopish"><X size={19}/></button><div className="auth-brand"><span className="brand-mark">B</span><span>BARAKA<small>FOYDALANUVCHI KABINETI</small></span></div>
+      <div className="auth-tabs"><button type="button" className={authMode==='register'?'active':''} onClick={()=>{setAuthMode('register');setAuthMessage('');}}><UserPlus size={15}/> Ro‘yxatdan o‘tish</button><button type="button" className={authMode==='login'?'active':''} onClick={()=>{setAuthMode('login');setAuthMessage('');}}><LogIn size={15}/> Kirish</button></div>
+      <div className="auth-heading"><div className="eyebrow">{authMode==='register'?'FOYDALANUVCHI TURINI TANLANG':'XUSH KELIBSIZ'}</div><h2 id="auth-title">{authMode==='register'?'BARAKA’ga qo‘shiling':'Demo profilingizga kiring'}</h2><p>{authMode==='register'?'Iste’molchi yoki biznes sifatida ro‘yxatdan o‘ting.':'Ushbu brauzerda oldin yaratilgan demo profilingizni tanlang.'}</p></div>
+      <form className="auth-form" onSubmit={handleAuthSubmit}>
+        {authMode==='register'&&<><label>Foydalanuvchi turi<select name="role" className="role-select" value={registrationRole} onChange={event=>setRegistrationRole(event.target.value)}><option value="consumer">Xizmat iste’molchisi</option><option value="provider">Biznes / xizmat taqdim etuvchi</option></select></label><label>Ism va familiya<input name="fullName" type="text" placeholder="Masalan, Ali Valiyev" autoComplete="name" required/></label>
+          {registrationRole==='provider'&&<><label>Biznes yoki do‘kon nomi<input name="businessName" type="text" placeholder="Masalan, Termiz Avto Ehtiyot Qismlari" required/></label><label>Asosiy manzil<input name="businessAddress" type="text" placeholder="Termiz shahri, ko‘cha, mo‘ljal" required/></label><label>Biznes yo‘nalishi<select name="businessKind"><option value="service">Avtoservis</option><option value="wash">Avtoyuvish</option><option value="fuel">AYOQSH</option><option value="parts">Ehtiyot qismlar / aksessuarlar do‘koni</option></select></label></>}
+        </>}
+        <label>Telefon raqami<input name="phone" type="tel" placeholder="+998 90 123 45 67" autoComplete="tel" pattern="[+0-9 ()-]{9,20}" required/></label><label>Parol<input name="password" type="password" placeholder="Kamida 8 ta belgi" autoComplete={authMode==='register'?'new-password':'current-password'} minLength={8} required/></label>
+        {authMode==='register'&&<label>Parolni takrorlang<input name="passwordConfirm" type="password" placeholder="Parolni qayta kiriting" autoComplete="new-password" minLength={8} required/></label>}
+        <button className="auth-submit" type="submit">{authMode==='register'?'Demo profil yaratish':'Demo profilga kirish'} <ArrowUpRight size={17}/></button>
+      </form>
+      {authMessage&&<div className="auth-message" role="status">{authMessage}</div>}
+      <div className="auth-notice"><ShieldCheck size={16}/><span>Demo rejimi: parol serverda tekshirilmaydi va saqlanmaydi. Hisob va yozuvlar faqat shu brauzerda saqlanadi. Haqiqiy akkauntlar uchun xavfsiz backend va telefon tasdig‘i kerak.</span></div>
+      <p className="auth-switch">{authMode==='register'?'Profilingiz bormi?':'Yangi foydalanuvchimisiz?'} <button type="button" onClick={()=>{setAuthMode(authMode==='register'?'login':'register');setAuthMessage('');}}>{authMode==='register'?'Kirish':'Ro‘yxatdan o‘tish'}</button></p>
+    </section></div>}
 
-    {providerPanelOpen&&sessionUser?.role==='provider'&&<div className="provider-overlay" onMouseDown={e=>{if(e.target===e.currentTarget)setProviderPanelOpen(false);}}>
-      <section className="provider-modal" role="dialog" aria-modal="true" aria-labelledby="provider-title">
-        <button className="auth-close" type="button" onClick={()=>setProviderPanelOpen(false)} aria-label="Kabinetni yopish"><X size={19}/></button>
-        <div className="provider-kicker"><LayoutDashboard size={16}/> XIZMAT TAQDIM ETUVCHI KABINETI</div>
-        <h2 id="provider-title">{sessionUser.businessName}</h2>
-        <p className="provider-subtitle">{sessionUser.fullName} · {sessionUser.phone}</p>
-        <div className="provider-stats">
-          <div><b>{myListings.length}</b><span>Qo‘shilgan xizmat</span></div>
-          <div><b>{myListings.length}</b><span>Demo katalogdagi yozuv</span></div>
-        </div>
-        <div className="provider-section-head">
-          <div><b>Mening xizmatlarim</b><span>Har bir xizmat alohida ko‘rsatiladi.</span></div>
-          <button className="add-place-btn" type="button" onClick={()=>{setServiceCoords(null);setServiceMessage('');setServiceFormOpen(true);}}><Plus size={16}/> Yangi xizmat</button>
-        </div>
-        <div className="provider-list">
-          {myListings.length===0
-            ? <div className="provider-empty"><ClipboardList size={28}/><b>Hali xizmat qo‘shilmagan</b><span>Birinchi xizmatingizni qo‘shish uchun “Yangi xizmat” tugmasini bosing.</span></div>
-            : myListings.map(item=><div className="provider-listing" key={item.id}>
-                <div className={'place-icon '+item.category}>{item.category==='fuel'?<Fuel/>:item.category==='service'?<Wrench/>:<Droplets/>}</div>
-                <div className="provider-listing-info"><b>{item.name}</b><span>{item.type} · {item.address}</span><strong>{Number(item.price).toLocaleString('uz-UZ')} {item.priceUnit}</strong><small>Tekshirilmagan demo e’loni</small></div>
-                <button type="button" className="delete-listing-btn" onClick={()=>deleteListing(item.id)} title="Xizmatni o‘chirish" aria-label="Xizmatni o‘chirish"><Trash2 size={16}/></button>
-              </div>)}
-        </div>
-        <div className="provider-notice"><ShieldCheck size={16}/><span>Hozircha xizmatlaringiz shu brauzerda saqlanadi. Boshqa foydalanuvchilarga bir vaqtda ko‘rsatish uchun server bazasi va moderatsiya kerak.</span></div>
-        <div className="provider-footer-actions"><button className="cancel-add-btn" type="button" onClick={()=>setProviderPanelOpen(false)}>Kabinetni yopish</button><button className="login-btn signout-btn" type="button" onClick={signOut}><LogOut size={15}/> Chiqish</button></div>
-      </section>
-    </div>}
+    {providerPanelOpen&&sessionUser?.role==='provider'&&<div className="provider-overlay" onMouseDown={e=>{if(e.target===e.currentTarget)setProviderPanelOpen(false);}}><section className="provider-modal" role="dialog" aria-modal="true" aria-labelledby="provider-title">
+      <button className="auth-close" type="button" onClick={()=>setProviderPanelOpen(false)} aria-label="Kabinetni yopish"><X size={19}/></button><div className="provider-kicker"><LayoutDashboard size={16}/> BIZNES KABINETI</div><h2 id="provider-title">{sessionUser.businessName}</h2><p className="provider-subtitle">{sessionUser.fullName} · {sessionUser.phone}</p>
+      <div className="provider-stats"><div><b>{myListings.length}</b><span>Xizmat / mahsulot</span></div><div><b>{myBookings.length}</b><span>Band qilish so‘rovi</span></div><div><b>{myReviews.length}</b><span>Mijoz fikri</span></div></div>
+      <div className="provider-section-head"><div><b>Mening filiallarim va katalogim</b><span>Har bir manzilni alohida filial, mahsulot yoki xizmat sifatida kiriting.</span></div><button className="add-place-btn" type="button" onClick={()=>startAddService()}><Plus size={16}/> Yangi yozuv</button></div>
+      <div className="provider-list">{myListings.length===0?<div className="provider-empty"><ClipboardList size={28}/><b>Hali yozuv qo‘shilmagan</b><span>Birinchi filial, xizmat yoki mahsulotingizni qo‘shing.</span></div>:myListings.map(item=><div className="provider-listing" key={item.id}><div className={'place-icon '+item.category}>{renderCategoryIcon(item)}</div><div className="provider-listing-info"><b>{item.name}</b><span>{item.type} · {item.branchName||'Filial'} · {item.address}</span><strong>{formatPrice(item.price)} {item.priceUnit}</strong><small>{item.reviewStatus==='approved'?'Tasdiqlangan demo yozuv':item.reviewStatus==='rejected'?'Rad etilgan demo yozuv':'Moderatsiya kutilmoqda'}</small></div><button type="button" className="edit-listing-btn" onClick={()=>startAddService(item)} title="Tahrirlash"><Pencil size={15}/></button><button type="button" className="delete-listing-btn" onClick={()=>deleteListing(item.id)} title="O‘chirish"><Trash2 size={16}/></button></div>)}</div>
+      <div className="provider-section-head booking-head"><div><b>Kelgan band qilish so‘rovlari</b><span>Demo so‘rovlar faqat ushbu brauzerda saqlanadi.</span></div></div>
+      <div className="provider-list">{myBookings.length===0?<div className="provider-empty compact">Hozircha so‘rov yo‘q.</div>:myBookings.map(item=><div className="booking-row" key={item.id}><div><b>{item.listingName}</b><span>{item.customerName} · {item.customerPhone}</span><small>{item.requestedTime||'Vaqt belgilanmagan'} · {item.note}</small></div><select value={item.status} onChange={e=>updateBookingStatus(item.id,e.target.value)}><option value="new">Yangi</option><option value="confirmed">Tasdiqlandi</option><option value="completed">Bajarildi</option><option value="cancelled">Bekor qilindi</option></select></div>)}</div>
+      <div className="provider-notice"><ShieldCheck size={16}/><span>Bu demo kabinet. Real buyurtma qabul qilish, boshqa qurilmalarda sinxronlash va to‘lovlar uchun server bazasi, autentifikatsiya va bildirishnoma xizmati kerak.</span></div>
+      <div className="provider-footer-actions"><button className="cancel-add-btn" type="button" onClick={()=>setProviderPanelOpen(false)}>Kabinetni yopish</button><button className="login-btn signout-btn" type="button" onClick={signOut}><LogOut size={15}/> Chiqish</button></div>
+    </section></div>}
 
-    {serviceFormOpen&&sessionUser?.role==='provider'&&<div className="add-place-overlay" onMouseDown={e=>{if(e.target===e.currentTarget)setServiceFormOpen(false);}}>
-      <section className="add-place-modal" role="dialog" aria-modal="true" aria-labelledby="service-form-title">
-        <button className="auth-close" type="button" onClick={()=>setServiceFormOpen(false)} aria-label="Oynani yopish"><X size={19}/></button>
-        <div className="eyebrow">TAQDIM ETUVCHI KABINETI</div>
-        <h2 id="service-form-title">Yangi xizmat qo‘shish</h2>
-        <p className="add-place-intro">{sessionUser.businessName} uchun yangi xizmat ma’lumotlarini kiriting.</p>
-        <form className="add-place-form" onSubmit={handleServiceSubmit}>
-          <label>Xizmat turi
-            <select name="category" defaultValue="service"><option value="fuel">AYOQSH / yoqilg‘i</option><option value="service">Avtoservis</option><option value="wash">Avtoyuvish</option></select>
-          </label>
-          <label>Xizmat nomi
-            <input name="serviceName" type="text" placeholder="Masalan, Dvigatel moyini almashtirish" maxLength="90" required/>
-          </label>
-          <div className="add-place-fields">
-            <label>Narxi
-              <input name="price" type="number" min="1" step="1" placeholder="Masalan, 150000" required/>
-            </label>
-            <label>Narx birligi
-              <select name="priceUnit"><option value="so‘m/xizmat">so‘m / xizmat</option><option value="so‘m/litr">so‘m / litr</option><option value="so‘m/dona">so‘m / dona</option><option value="so‘m">so‘m</option></select>
-            </label>
-          </div>
-          <label>Xizmat ko‘rsatish manzili
-            <input name="address" type="text" defaultValue={sessionUser.businessAddress} placeholder="Ko‘cha, mo‘ljal, Termiz" maxLength="150" required/>
-          </label>
-          <div className="add-place-fields">
-            <label>Aloqa telefoni
-              <input name="phone" type="tel" defaultValue={sessionUser.phone} placeholder="+998 90 123 45 67" pattern="[+0-9 ()-]{9,20}" required/>
-            </label>
-            <label>Ish vaqti
-              <input name="hours" type="text" placeholder="08:00–22:00 yoki 24/7" maxLength="35" required/>
-            </label>
-          </div>
-          <MapPicker coords={serviceCoords} onPick={setServiceCoords} onLocate={useCurrentLocation}/>
-          <label>Qo‘shimcha ma’lumot
-            <textarea name="detail" rows="2" maxLength="350" placeholder="Xizmat tavsifi, shartlar yoki qo‘shimcha ma’lumot..."/>
-          </label>
-          {serviceMessage&&<div className="add-form-error" role="alert">{serviceMessage}</div>}
-          <div className="add-place-notice"><ShieldCheck size={16}/><span>Xizmat demo katalogga qo‘shiladi va shu brauzerdagi umumiy ro‘yxatda chiqadi. Hozircha boshqa qurilmalar bilan sinxronlanmaydi.</span></div>
-          <div className="add-place-actions">
-            <button type="button" className="cancel-add-btn" onClick={()=>setServiceFormOpen(false)}>Bekor qilish</button>
-            <button type="submit" className="auth-submit"><Plus size={17}/> Xizmatni saqlash</button>
-          </div>
-        </form>
-      </section>
-    </div>}
+    {serviceFormOpen&&sessionUser?.role==='provider'&&<div className="add-place-overlay" onMouseDown={e=>{if(e.target===e.currentTarget){setServiceFormOpen(false);setEditingListing(null);}}}><section className="add-place-modal extended-form-modal" role="dialog" aria-modal="true" aria-labelledby="service-form-title">
+      <button className="auth-close" type="button" onClick={()=>{setServiceFormOpen(false);setEditingListing(null);}} aria-label="Oynani yopish"><X size={19}/></button><div className="eyebrow">BIZNES KABINETI</div><h2 id="service-form-title">{editingListing?'Yozuvni tahrirlash':'Yangi xizmat yoki mahsulot'}</h2><p className="add-place-intro">{sessionUser.businessName} katalogiga filial, xizmat, yoqilg‘i yoki mahsulot kiriting.</p>
+      <form className="add-place-form" onSubmit={handleServiceSubmit}>
+        <label>Yo‘nalish<select name="category" defaultValue={editingListing?.category||sessionUser.businessKind||'service'}><option value="fuel">AYOQSH / yoqilg‘i</option><option value="service">Avtoservis</option><option value="wash">Avtoyuvish</option><option value="parts">Avto ehtiyot qismlar do‘koni / mahsulot</option></select></label>
+        <label>{editingListing?.category==='parts'?'Mahsulot nomi':'Xizmat / shoxobcha / mahsulot nomi'}<input name="serviceName" type="text" defaultValue={editingListing?.name||''} placeholder="Masalan, 5W-30 motor moyi yoki moy almashtirish" maxLength="90" required/></label>
+        <div className="add-place-fields"><label>Narxi<input name="price" type="number" min="1" step="1" defaultValue={editingListing?.price||''} placeholder="Masalan, 150000" required/></label><label>Narx birligi<select name="priceUnit" defaultValue={editingListing?.priceUnit||'so‘m/xizmat'}><option value="so‘m/xizmat">so‘m / xizmat</option><option value="so‘m/litr">so‘m / litr</option><option value="so‘m/dona">so‘m / dona</option><option value="so‘m/komplekt">so‘m / komplekt</option><option value="so‘m">so‘m</option></select></label></div>
+        <div className="add-place-fields"><label>Filial nomi<input name="branchName" type="text" defaultValue={editingListing?.branchName||'Asosiy filial'} placeholder="Masalan, Markaziy filial"/></label><label>Ish vaqti<input name="hours" type="text" defaultValue={editingListing?.hours||''} placeholder="08:00–22:00 yoki 24/7" maxLength="35" required/></label></div>
+        <label>Manzil<input name="address" type="text" defaultValue={editingListing?.address||sessionUser.businessAddress} placeholder="Ko‘cha, mo‘ljal, Termiz" maxLength="150" required/></label>
+        <label>Aloqa telefoni<input name="phone" type="tel" defaultValue={editingListing?.phone||sessionUser.phone} placeholder="+998 90 123 45 67" pattern="[+0-9 ()-]{9,20}" required/></label>
+        <div className="conditional-fields">
+          <div className="conditional-title"><Fuel size={15}/> Yoqilg‘i holati (AYOQSH uchun)</div>
+          <div className="add-place-fields"><label>Yoqilg‘i turi<select name="fuelType" defaultValue={editingListing?.fuel||'AI-92'}>{fuelTypes.map(type=><option key={type}>{type}</option>)}</select></label><label>Mavjudlik<select name="availability" defaultValue={editingListing?.availability||'available'}><option value="available">Mavjud</option><option value="limited">Kam qoldi</option><option value="out">Mavjud emas</option></select></label></div>
+        </div>
+        <div className="conditional-fields">
+          <div className="conditional-title"><Package size={15}/> Mahsulot tafsilotlari (ehtiyot qismlar do‘koni uchun)</div>
+          <label>Mahsulot guruhi<select name="productGroup" defaultValue={editingListing?.productGroup||productGroups[0]}>{productGroups.map(group=><option key={group}>{group}</option>)}</select></label>
+          <div className="add-place-fields"><label>Brend<input name="productBrand" type="text" defaultValue={editingListing?.productBrand||''} placeholder="Masalan, Bosch, Mobil, ZIC"/></label><label>Artikul / SKU<input name="productCode" type="text" defaultValue={editingListing?.productCode||''} placeholder="Mahsulot kodi"/></label></div>
+          <label>Qaysi avtomobillarga mos<input name="productCompatibility" type="text" defaultValue={editingListing?.productCompatibility||''} placeholder="Masalan, Cobalt, Gentra, Damas yoki universal"/></label>
+          <label>Ombordagi holati<select name="stockStatus" defaultValue={editingListing?.stockStatus||'available'}><option value="available">Mavjud</option><option value="limited">Kam qoldi</option><option value="out">Tugagan</option></select></label>
+        </div>
+        <div className="add-place-fields"><label>Taxminiy navbat (daq.)<input name="queueMinutes" type="number" min="0" max="600" defaultValue={editingListing?.queueMinutes||0}/></label><label>Promo-kod<input name="promoCode" type="text" defaultValue={editingListing?.promoCode||''} placeholder="Masalan, BARAKA10"/></label></div>
+        <label>Aksiya / chegirma tavsifi<input name="promotion" type="text" defaultValue={editingListing?.promotion||''} placeholder="Masalan, 10% chegirma yoki bepul diagnostika"/></label>
+        <MapPicker coords={serviceCoords} onPick={setServiceCoords} onLocate={()=>useCurrentLocation(true)}/>
+        <label>Qo‘shimcha ma’lumot<textarea name="detail" rows="2" defaultValue={editingListing?.detail||''} maxLength="350" placeholder="Mahsulot tavsifi, shartlar yoki xizmat tafsilotlari..."/></label>
+        {serviceMessage&&<div className="add-form-error" role="alert">{serviceMessage}</div>}
+        <div className="add-place-notice"><ShieldCheck size={16}/><span>Yangi ma’lumot moderatsiya kutilayotgan yozuv sifatida saqlanadi. Bu hozircha faqat shu brauzerdagi demo katalog.</span></div>
+        <div className="add-place-actions"><button type="button" className="cancel-add-btn" onClick={()=>{setServiceFormOpen(false);setEditingListing(null);}}>Bekor qilish</button><button type="submit" className="auth-submit"><Plus size={17}/> Saqlash</button></div>
+      </form>
+    </section></div>}
+
+    {bookingOpen&&selected&&<div className="simple-overlay" onMouseDown={e=>{if(e.target===e.currentTarget)setBookingOpen(false);}}><section className="simple-modal"><button className="auth-close" onClick={()=>setBookingOpen(false)}><X size={19}/></button><div className="eyebrow">OLDINDAN BAND QILISH</div><h2>{selected.name}</h2><p>Qulay vaqtni kiriting. Demo so‘rov hozircha faqat ushbu brauzerda saqlanadi.</p><form className="simple-form" onSubmit={requestBooking}><label>Istalgan sana va vaqt<input name="requestedTime" type="datetime-local" required/></label><label>Izoh<textarea name="note" rows="3" placeholder="Avtomobil modeli yoki kerakli xizmat..."/></label><button className="auth-submit" type="submit"><CalendarClock size={16}/> So‘rov yaratish</button></form></section></div>}
+
+    {helpOpen&&<div className="simple-overlay" onMouseDown={e=>{if(e.target===e.currentTarget)setHelpOpen(false);}}><section className="simple-modal"><button className="auth-close" onClick={()=>setHelpOpen(false)}><X size={19}/></button><div className="eyebrow">YO‘LDA TEZKOR YORDAM</div><h2>Qanday yordam kerak?</h2><p>So‘rovni to‘ldiring. Hozircha u demo qurilmada qayd etiladi, dispetcherga yuborilmaydi.</p><form className="simple-form" onSubmit={submitHelp}><label>Yordam turi<select name="helpType"><option>Evakuator</option><option>Shina ta’miri / g‘ildirak almashtirish</option><option>Akkumulyator / tok berish</option><option>Mobil usta</option><option>Yoqilg‘i yetkazish</option><option>Boshqa yordam</option></select></label><label>Telefon raqami<input name="helpPhone" type="tel" defaultValue={sessionUser?.phone||''} placeholder="+998 90 123 45 67" required/></label><label>Manzil yoki mo‘ljal<input name="helpAddress" type="text" placeholder="Yo‘l, ko‘cha yoki mo‘ljal"/></label><button type="button" className="nearby-btn location-help-btn" onClick={()=>useCurrentLocation(true)}><LocateFixed size={15}/> Joylashuvni biriktirish</button><label>Izoh<textarea name="helpNote" rows="2" placeholder="Avtomobil modeli va muammo..."/></label><button className="auth-submit" type="submit"><Send size={16}/> Demo so‘rovni qayd etish</button></form></section></div>}
+
+    {notificationOpen&&<div className="simple-overlay" onMouseDown={e=>{if(e.target===e.currentTarget)setNotificationOpen(false);}}><section className="simple-modal notification-modal"><button className="auth-close" onClick={()=>setNotificationOpen(false)}><X size={19}/></button><div className="eyebrow">BILDIRISHNOMALAR</div><h2>Yangiliklar va kuzatuvlar</h2><div className="notification-list">{notifications.length===0?<div className="provider-empty compact">Hozircha bildirishnoma yo‘q.</div>:notifications.map(item=><div className={'notification-item '+(item.read?'read':'')} key={item.id}><span><Bell size={15}/></span><div><b>{item.title}</b><p>{item.message}</p><small>{new Date(item.createdAt).toLocaleString('uz-UZ')}</small></div></div>)}</div><button className="cancel-add-btn" onClick={()=>{setNotifications(current=>current.map(item=>({...item,read:true})));setNotificationOpen(false);}}>Barchasini o‘qilgan deb belgilash</button></section></div>}
+
+    {adminOpen&&<div className="provider-overlay" onMouseDown={e=>{if(e.target===e.currentTarget)setAdminOpen(false);}}><section className="provider-modal admin-modal" role="dialog" aria-modal="true" aria-labelledby="admin-title"><button className="auth-close" onClick={()=>setAdminOpen(false)}><X size={19}/></button><div className="provider-kicker"><ShieldCheck size={16}/> MODERATOR / ADMIN DEMO PANELI</div><h2 id="admin-title">Platforma nazorati</h2><p className="provider-subtitle">Faqat shu brauzerdagi demo yozuvlar. Bu panel haqiqiy server huquqlari bilan himoyalanmagan.</p><div className="provider-stats"><div><b>{pendingListings.length}</b><span>Yangi biznes yozuvi</span></div><div><b>{pendingReviews.length}</b><span>Tekshirilmagan fikr</span></div><div><b>{bookings.length}</b><span>Band qilish so‘rovi</span></div></div>
+      <div className="provider-section-head"><div><b>Biznes va mahsulotlar moderatsiyasi</b><span>Yozuvni tasdiqlang yoki rad eting.</span></div></div><div className="provider-list">{providerListings.length===0?<div className="provider-empty compact">Yangi yozuvlar yo‘q.</div>:providerListings.map(item=><div className="moderation-row" key={item.id}><div><b>{item.name}</b><span>{item.type} · {item.providerName} · {item.address}</span><small>{statusLabel(item.reviewStatus)}</small></div><div><button className="moderate-approve" onClick={()=>moderateListing(item.id,true)}><Check size={14}/> Tasdiqlash</button><button className="moderate-reject" onClick={()=>moderateListing(item.id,false)}><CircleX size={14}/> Rad etish</button></div></div>)}</div>
+      <div className="provider-section-head booking-head"><div><b>Mijoz fikrlari</b><span>Tasdiqlangan fikrlar reytingda hisoblanadi.</span></div></div><div className="provider-list">{reviews.length===0?<div className="provider-empty compact">Fikrlar yo‘q.</div>:reviews.map(item=><div className="moderation-row" key={item.id}><div><b>{item.listingName} · {item.rating}/5</b><span>{item.customerName}: {item.message||'Izohsiz'}</span><small>{item.status}</small></div><div><button className="moderate-approve" onClick={()=>moderateReview(item.id,true)}><Check size={14}/> Tasdiqlash</button><button className="moderate-reject" onClick={()=>moderateReview(item.id,false)}><CircleX size={14}/> Rad etish</button></div></div>)}</div>
+      <div className="provider-section-head booking-head"><div><b>Yo‘l-yordam murojaatlari</b><span>Demo so‘rovlar ro‘yxati.</span></div></div><div className="provider-list">{helpRequests.length===0?<div className="provider-empty compact">Murojaat yo‘q.</div>:helpRequests.map(item=><div className="booking-row" key={item.id}><div><b>{item.type}</b><span>{item.phone} · {item.address||'Manzil kiritilmagan'}</span><small>{item.note}</small></div><small>Demo</small></div>)}</div><div className="provider-notice"><AlertTriangle size={16}/><span>Bu sahifadagi tasdiqlash holati faqat demo brauzerda ishlaydi. Haqiqiy admin panel uchun serverdagi rol, audit tarixi va ruxsat nazorati shart.</span></div></section></div>}
   </div>;
 }
-
 export default App;
