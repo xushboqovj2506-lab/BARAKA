@@ -349,7 +349,7 @@ function App() {
     if(!ids.length){setReviews([]);return;}
     fetchPublicReviews(ids,sessionUser?.id).then(rows=>{
       if(cancelled)return;
-      setReviews((rows||[]).map(row=>({id:row.id,listingId:row.listing_id,customerId:row.customer_id,customerName:'BARAKA foydalanuvchisi',rating:row.rating,message:row.message,status:'approved',createdAt:row.created_at})));
+      setReviews((rows||[]).map(row=>({id:row.id,listingId:row.listing_id,customerId:row.customer_id,customerName:'BARAKA foydalanuvchisi',rating:row.rating,message:row.message,status:row.moderation_status||'approved',createdAt:row.created_at})));
     }).catch(error=>{if(!cancelled)setAppNotice('Sharhlarni yuklashda xato: '+error.message);});
     return()=>{cancelled=true;};
   },[providerListings,sessionUser?.id]);
