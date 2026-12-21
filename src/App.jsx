@@ -454,23 +454,27 @@ function App() {
     setServiceMessage('');
     setServiceFormOpen(true);
   };
-  const handleServiceSubmit = event => {
-    event.preventDefault(); setServiceMessage('');
+  const handleServiceSubmit = async event => {
+    event.preventDefault();
+    setServiceMessage('');
     if(sessionUser?.role!=='provider'){setServiceMessage('Bu amal faqat biznes kabinetidan bajariladi.');return;}
     if(!serviceCoords){setServiceMessage('Xaritani bosib filial yoki do‘kon joylashuvini belgilang.');return;}
     const form=new FormData(event.currentTarget);
     const categoryValue=String(form.get('category')||'service');
-    const serviceName=String(form.get('serviceName')||'').trim();
-    const address=String(form.get('address')||'').trim();
+    const serviceName=sanitizeText(form.get('serviceName'),90);
+    const address=sanitizeText(form.get('address'),150);
     const phone=String(form.get('phone')||sessionUser.phone).trim();
-    const hours=String(form.get('hours')||'').trim();
-    const detail=String(form.get('detail')||'').trim();
+    const hours=sanitizeText(form.get('hours'),35);
+    const detail=sanitizeText(form.get('detail'),350);
     const price=Number(form.get('price'));
     const priceUnit=String(form.get('priceUnit')||'so‘m/xizmat');
-    const branchName=String(form.get('branchName')||'Asosiy filial').trim();
-    const promo=String(form.get('promotion')||'').trim();
-    const promoCodeValue=String(form.get('promoCode')||'').trim().toUpperCase();
-    if(!serviceName||!address||!phone||!hours||!Number.isFinite(price)||price<=0){setServiceMessage('Majburiy maydonlarni to‘ldiring va narxni to‘g‘ri kiriting.');return;}
+    const branchName=sanitizeText(form.get('branchName')||'Asosiy filial',80);
+    const promo=sanitizeText(form.get('promotion'),140);
+    const promoCodeValue=sanitizeText(form.get('promoCode'),30).toUpperCase();
+    const imageUrl=String(form.get('imageUrl')||'').trim();
+    const queueMinutes=Number(form.get('queueMinutes')||0);
+    if(!Number.isInteger(queueMinutes)||queueMinutes<0||queueMinutes>600){setServiceMessage('Navbat vaqti 0–600 daqiqa oralig‘ida bo‘lishi kerak.');return;}
+
     const listing={
       ...(editingListing||{}),
       id:editingListing?.id||'provider-'+Date.now(),
@@ -478,118 +482,254 @@ function App() {
       providerName:sessionUser.businessName,businessAddress:sessionUser.businessAddress,
       branchName,address,phone,hours,price,priceUnit,lat:serviceCoords.lat,lng:serviceCoords.lng,
       detail:detail||serviceName+' — '+sessionUser.businessName,
-      imageUrl:String(form.get('imageUrl')||'').trim(),
+      imageUrl,
       ownerPhone:sessionUser.phone,ownerId:sessionUser.id,isProviderAdded:true,
       reviewStatus:editingListing?.reviewStatus||'pending',
       updatedAt:new Date().toISOString(),
-      promotion:promo,promoCode:promoCodeValue,
-      queueMinutes:Math.max(0,Number(form.get('queueMinutes')||0)),
+      promotion:promo,promoCode:promoCodeValue,queueMinutes,
       ...(categoryValue==='fuel'?{
         fuel:String(form.get('fuelType')||'AI-92'),
         availability:String(form.get('availability')||'available')
       }:{}),
       ...(categoryValue==='parts'?{
         isProduct:true,
-        productGroup:String(form.get('productGroup')||'Boshqa ehtiyot qismlar'),
-        productBrand:String(form.get('productBrand')||''),
-        productCompatibility:String(form.get('productCompatibility')||''),
+        productGroup:sanitizeText(form.get('productGroup')||'Boshqa ehtiyot qismlar',80),
+        productBrand:sanitizeText(form.get('productBrand'),80),
+        productCompatibility:sanitizeText(form.get('productCompatibility'),120),
         stockStatus:String(form.get('stockStatus')||'available'),
-        productCode:String(form.get('productCode')||'')
+        productCode:sanitizeText(form.get('productCode'),60)
       }:{})
     };
-    setProviderListings(current=>editingListing
-      ? current.map(item=>String(item.id)===String(editingListing.id)?listing:item)
-      : [listing,...current]);
-    if(editingListing&&favorites.includes(String(listing.id))){
-      addNotification('Sevimli nuqtangiz yangilandi',listing.name+' narxi, mavjudligi yoki ma’lumotlari yangilandi.');
+    const validation=validateListing(listing);
+    if(!validation.valid){setServiceMessage(validation.message);return;}
+
+    try{
+      const savedListing=isSupabaseConfigured
+        ? await saveProviderListing(sessionUser,listing)
+        : listing;
+      setProviderListings(current=>editingListing
+        ? current.map(item=>String(item.id)===String(editingListing.id)?savedListing:item)
+        : [savedListing,...current]);
+      if(editingListing&&favorites.includes(String(savedListing.id))){
+        addNotification('Sevimli nuqtangiz yangilandi',savedListing.name+' ma’lumotlari yangilandi.');
+      }
+      setServiceFormOpen(false);
+      setEditingListing(null);
+      setProviderPanelOpen(true);
+      setCategory('all');
+      setQuery('');
+      setSort('name');
+      setSelected(savedListing);
+      setAppNotice(isSupabaseConfigured
+        ? 'Ma’lumot bazaga yuborildi va moderator tasdig‘ini kutmoqda.'
+        : categoryValue==='parts'
+          ? 'Mahsulot demo katalogga qo‘shildi. Hozircha faqat shu brauzerda ko‘rinadi.'
+          : 'Yozuv demo katalogga saqlandi. Hozircha faqat shu brauzerda ko‘rinadi.');
+    }catch(error){
+      setServiceMessage('Saqlash amalga oshmadi: '+error.message);
     }
-    setServiceFormOpen(false);setEditingListing(null);setProviderPanelOpen(true);
-    setCategory('all');setQuery('');setSort('name');setSelected(listing);
-    setAppNotice(categoryValue==='parts'?'Mahsulot demo katalogga qo‘shildi. Xaridorlar do‘kon va mahsulotni qidirishi mumkin.':'Ma’lumot demo katalogga saqlandi. Hozircha faqat shu brauzerda ko‘rinadi.');
   };
-  const deleteListing = listingId => {
-    setProviderListings(current=>current.filter(item=>String(item.id)!==String(listingId)));
-    if(selected&&String(selected.id)===String(listingId))setSelected(null);
-    setAppNotice('Yozuv demo katalogdan o‘chirildi.');
+
+  const deleteListing = async listingId => {
+    try{
+      if(isSupabaseConfigured)await deleteProviderListing(listingId);
+      setProviderListings(current=>current.filter(item=>String(item.id)!==String(listingId)));
+      if(selected&&String(selected.id)===String(listingId))setSelected(null);
+      setAppNotice(isSupabaseConfigured?'Yozuv bazadan o‘chirildi.':'Yozuv demo katalogdan o‘chirildi.');
+    }catch(error){
+      setAppNotice('Yozuvni o‘chirishda xato: '+error.message);
+    }
   };
-  const toggleFavorite = item => {
+
+  const toggleFavorite = async item => {
     const id=String(item.id);
-    setFavorites(current=>{
-      const exists=current.includes(id);
-      const next=exists?current.filter(value=>value!==id):[...current,id];
-      addNotification(exists?'Sevimlilardan olib tashlandi':'Sevimlilarga qo‘shildi',item.name+(exists?' ro‘yxatdan olib tashlandi.':' kuzatuv ro‘yxatiga qo‘shildi. Narx va takliflar yangilansa, demo bildirishnoma chiqadi.'));
-      return next;
-    });
+    const exists=favorites.includes(id);
+    const next=exists?favorites.filter(value=>value!==id):[...favorites,id];
+    setFavorites(next);
+    if(isSupabaseConfigured&&sessionUser?.id){
+      try{await saveFavoriteForUser(sessionUser.id,item.id,!exists);}
+      catch(error){setAppNotice('Sevimlilar ro‘yxatini saqlashda xato: '+error.message);}
+    }
+    addNotification(exists?'Sevimlilardan olib tashlandi':'Sevimlilarga qo‘shildi',item.name+(exists?' ro‘yxatdan olib tashlandi.':' kuzatuv ro‘yxatiga qo‘shildi.'));
   };
-  const requestBooking = event => {
+
+  const requestBooking = async event => {
     event.preventDefault();
-    if(!sessionUser){setBookingOpen(false);openAuth('register');setAppNotice('Band qilish so‘rovi uchun avval demo profil yarating.');return;}
+    if(!sessionUser){setBookingOpen(false);openAuth('register');setAppNotice('Band qilish uchun BARAKA hisobiga kiring.');return;}
     if(!selected)return;
     const form=new FormData(event.currentTarget);
     const requestedTime=String(form.get('requestedTime')||'');
-    const requestedDate=new Date(requestedTime);
-    if(!requestedTime||Number.isNaN(requestedDate.getTime())||requestedDate.getTime()<=Date.now()){
-      setBookingMessage('Band qilish vaqti kelajakdagi sana va vaqt bo‘lishi kerak.');
-      return;
-    }
+    const bookingValidation=validateBooking(requestedTime);
+    if(!bookingValidation.valid){setBookingMessage(bookingValidation.message);return;}
     setBookingMessage('');
-    const note=String(form.get('note')||'').trim();
-    const booking={id:'booking-'+Date.now(),listingId:selected.id,listingName:selected.name,providerName:selected.providerName||selected.name,providerPhone:selected.phone,customerName:sessionUser.fullName,customerPhone:sessionUser.phone,requestedTime,note,status:'new',createdAt:new Date().toISOString()};
-    setBookings(current=>[booking,...current]);setBookingOpen(false);
-    addNotification('Band qilish so‘rovi yaratildi',selected.name+' uchun so‘rov demo qurilmada saqlandi.');
-    setAppNotice('Band qilish so‘rovi demo tarzda saqlandi. Bu xabar biznesga yuborilmadi.');
+    const note=sanitizeText(form.get('note'),500);
+    const booking={
+      id:'booking-'+Date.now(),
+      listingId:selected.id,
+      listingName:selected.name,
+      providerName:selected.providerName||selected.name,
+      providerPhone:selected.phone,
+      customerId:sessionUser.id,
+      customerName:sessionUser.fullName,
+      customerPhone:sessionUser.phone,
+      providerId:selected.ownerId||null,
+      requestedTime:bookingValidation.value,
+      note,status:'new',createdAt:new Date().toISOString()
+    };
+    try{
+      if(isSupabaseConfigured){
+        const saved=await createBookingForListing({listing:selected,user:sessionUser,scheduledAt:bookingValidation.value,note});
+        booking.id=saved.id;
+        if(selected.ownerId){
+          await sendUserNotification({userId:selected.ownerId,title:'Yangi band qilish so‘rovi',message:selected.name+' uchun yangi mijoz so‘rovi keldi.'});
+        }
+      }else if(selected.ownerId){
+        const owner={id:selected.ownerId};
+        const inbox=readPersonalStorage(STORAGE.providerInbox,owner,[]);
+        savePersonalStorage(STORAGE.providerInbox,owner,[booking,...inbox]);
+        const providerNotices=readPersonalStorage(STORAGE.notifications,owner,[]);
+        savePersonalStorage(STORAGE.notifications,owner,[{
+          id:'notice-'+Date.now(),title:'Yangi band qilish so‘rovi',
+          message:selected.name+' uchun yangi mijoz so‘rovi keldi.',
+          createdAt:new Date().toISOString(),read:false
+        },...providerNotices].slice(0,60));
+      }
+      setBookings(current=>[booking,...current]);
+      setBookingOpen(false);
+      addNotification('Band qilish so‘rovi yaratildi',selected.name+' uchun so‘rov '+(isSupabaseConfigured?'biznesga yuborildi.':'ushbu brauzerda saqlandi.'));
+      setAppNotice(isSupabaseConfigured?'Band qilish so‘rovi biznesga yuborildi.':'Band qilish so‘rovi demo tarzda saqlandi; biznes kabinetining alohida buyurtma qutisida ko‘rinadi.');
+    }catch(error){
+      setBookingMessage('So‘rovni yuborib bo‘lmadi: '+error.message);
+    }
   };
-  const submitReview = event => {
+
+  const submitReview = async event => {
     event.preventDefault();
     if(!selected)return;
-    if(!sessionUser){openAuth('register');setAppNotice('Baholash uchun demo profilga kiring.');return;}
-    if(reviews.some(item=>String(item.listingId)===String(selected.id)&&normalizePhone(item.customerPhone)===normalizePhone(sessionUser.phone))){
-      setAppNotice('Bu demo profilingiz bilan ushbu nuqtani avval baholagansiz.');return;
+    if(!sessionUser){openAuth('register');setAppNotice('Baholash uchun BARAKA hisobiga kiring.');return;}
+    if(reviews.some(item=>String(item.listingId)===String(selected.id)&&(item.customerId===sessionUser.id||normalizePhone(item.customerPhone)===normalizePhone(sessionUser.phone)))){
+      setAppNotice('Bu hisob bilan ushbu nuqtani avval baholagansiz.');return;
     }
     const form=new FormData(event.currentTarget);
-    const message=String(form.get('reviewMessage')||'').trim();
-    const review={id:'review-'+Date.now(),listingId:selected.id,listingName:selected.name,customerName:sessionUser.fullName,customerPhone:sessionUser.phone,rating:Number(reviewRating),message,createdAt:new Date().toISOString(),status:'pending'};
-    setReviews(current=>[review,...current]);setReviewMessage('');
-    addNotification('Baholashingiz qabul qilindi','Fikr demo tizimida saqlandi va moderatsiyani kutmoqda.');
-    setAppNotice('Fikringiz demo katalogga yuborildi. Ommaga chiqishidan oldin moderatsiya qilinishi kerak.');
+    const message=sanitizeText(form.get('reviewMessage'),1000);
+    const reviewValidation=validateReview(reviewRating,message);
+    if(!reviewValidation.valid){setAppNotice(reviewValidation.message);return;}
+    const review={
+      id:'review-'+Date.now(),listingId:selected.id,listingName:selected.name,
+      customerId:sessionUser.id,customerName:sessionUser.fullName,
+      rating:reviewValidation.value.rating,message:reviewValidation.value.message,
+      createdAt:new Date().toISOString(),status:'pending'
+    };
+    try{
+      if(isSupabaseConfigured){
+        const saved=await createReviewForListing({listing:selected,user:sessionUser,rating:reviewValidation.value.rating,message:reviewValidation.value.message});
+        review.id=saved.id;
+      }
+      setReviews(current=>[review,...current]);
+      setReviewMessage('');
+      addNotification('Baholashingiz qabul qilindi','Fikr moderatsiya tekshiruvini kutmoqda.');
+      setAppNotice('Fikringiz qabul qilindi. Ommaga chiqishidan oldin moderatsiya qilinadi.');
+    }catch(error){
+      setAppNotice('Baholashni saqlashda xato: '+error.message);
+    }
   };
-  const submitHelpRequest = event => {
+
+  const submitHelpRequest = async event => {
     event.preventDefault();
+    if(!sessionUser){setHelpOpen(false);openAuth('register');setAppNotice('Yo‘l-yordam so‘rovi uchun BARAKA hisobiga kiring.');return;}
     const form=new FormData(event.currentTarget);
     const type=String(form.get('helpType')||'Evakuator');
-    const phone=String(form.get('helpPhone')||sessionUser?.phone||'').trim();
-    const address=String(form.get('helpAddress')||'').trim();
-    const note=String(form.get('helpNote')||'').trim();
-    const request={id:'help-'+Date.now(),type,phone,address,note,location:helpLocation,createdAt:new Date().toISOString(),status:'demo'};
-    setHelpRequests(current=>[request,...current]);setHelpOpen(false);
-    setAppNotice('Yo‘l-yordam so‘rovi demo qurilmada qayd etildi. Dispetcherga yoki qutqaruv xizmatiga yuborilmadi.');
-    addNotification('Yo‘l-yordam so‘rovi qayd etildi','So‘rov faqat ushbu brauzerda saqlandi; haqiqiy dispetcher ulanmagan.');
+    const phone=String(form.get('helpPhone')||sessionUser.phone||'').trim();
+    const address=sanitizeText(form.get('helpAddress'),180);
+    const note=sanitizeText(form.get('helpNote'),500);
+    const validation=validateHelpRequest({type,phone,address,lat:helpLocation?.lat,lng:helpLocation?.lng,note});
+    if(!validation.valid){setAppNotice(validation.message);return;}
+    const request={
+      id:'help-'+Date.now(),customerId:sessionUser.id,type:validation.value.type,
+      phone:validation.value.phone,address:validation.value.address,note:validation.value.note,
+      location:helpLocation,createdAt:new Date().toISOString(),status:'new'
+    };
+    try{
+      if(isSupabaseConfigured){
+        const saved=await createHelpRequestForUser({user:sessionUser,...validation.value,location:helpLocation});
+        request.id=saved.id;
+      }
+      setHelpRequests(current=>[request,...current]);
+      setHelpOpen(false);
+      addNotification('Yo‘l-yordam so‘rovi qayd etildi',isSupabaseConfigured?'So‘rov serverga yuborildi.':'So‘rov shaxsiy demo profilingizda saqlandi.');
+      setAppNotice(isSupabaseConfigured?'Yo‘l-yordam so‘rovi qabul qilindi. Dispetcher integratsiyasi alohida sozlanishi kerak.':'Yo‘l-yordam so‘rovi shaxsiy demo profilingizda saqlandi; dispetcherga yuborilmadi.');
+    }catch(error){
+      setAppNotice('Yo‘l-yordam so‘rovini yuborishda xato: '+error.message);
+    }
   };
-  const submitReport = event => {
+
+  const submitReport = async event => {
     event.preventDefault();
+    if(!sessionUser){setReportOpen(false);openAuth('register');setAppNotice('Shikoyat yuborish uchun BARAKA hisobiga kiring.');return;}
     const form=new FormData(event.currentTarget);
     const reason=String(form.get('reportReason')||'').trim();
-    const note=String(form.get('reportNote')||'').trim();
-    if(!selected||!reason)return;
-    const report={id:'report-'+Date.now(),listingId:selected.id,listingName:selected.name,reason,note,reporter:sessionUser?.fullName||'Mehmon',createdAt:new Date().toISOString(),status:'new'};
-    setReports(current=>[report,...current]);setReportOpen(false);
-    addNotification('Shikoyat qabul qilindi','Shikoyat demo moderatsiya ro‘yxatiga qo‘shildi.');
-    setAppNotice('Shikoyat demo moderatsiya ro‘yxatiga saqlandi.');
+    const note=sanitizeText(form.get('reportNote'),500);
+    if(!selected)return;
+    const validation=validateReport(reason,note);
+    if(!validation.valid){setAppNotice(validation.message);return;}
+    const report={
+      id:'report-'+Date.now(),listingId:selected.id,listingName:selected.name,
+      reporterId:sessionUser.id,reporter:sessionUser.fullName,
+      reason:validation.value.reason,note:validation.value.note,
+      createdAt:new Date().toISOString(),status:'new'
+    };
+    try{
+      if(isSupabaseConfigured){
+        const saved=await createReportForUser({user:sessionUser,listing:selected,reason:report.reason,note:report.note});
+        report.id=saved.id;
+      }
+      setReports(current=>[report,...current]);
+      setReportOpen(false);
+      addNotification('Shikoyat qabul qilindi','Shikoyat moderatsiya ro‘yxatiga yuborildi.');
+      setAppNotice(isSupabaseConfigured?'Shikoyat serverga yuborildi.':'Shikoyat shaxsiy demo profilingizda saqlandi.');
+    }catch(error){
+      setAppNotice('Shikoyatni yuborishda xato: '+error.message);
+    }
   };
+
   const applyPromo = event => {
     event.preventDefault();
     const code=promoCode.trim().toUpperCase();
     const match=allPlaces.find(item=>item.promoCode&&item.promoCode.toUpperCase()===code);
     setPromoResult(match?'Kod topildi: '+match.name+' — '+(match.promotion||'Aksiya shartlarini biznes bilan aniqlashtiring.'):'Bu kod demo katalogdan topilmadi.');
   };
-  const moderateListing = (id,approved) => {
-    setProviderListings(current=>current.map(item=>String(item.id)===String(id)?{...item,reviewStatus:approved?'approved':'rejected',verified:approved}:item));
-    addNotification('Moderatsiya yangilandi',approved?'Yozuv demo rejimida tasdiqlandi.':'Yozuv demo rejimida rad etildi.');
+  const moderateListing = async (id,approved) => {
+    try{
+      if(isSupabaseConfigured)await updateListingModeration(id,approved);
+      setProviderListings(current=>current.map(item=>String(item.id)===String(id)?{...item,reviewStatus:approved?'approved':'rejected',verified:approved}:item));
+      addNotification('Moderatsiya yangilandi',approved?'E’lon tasdiqlandi.':'E’lon rad etildi.');
+    }catch(error){setAppNotice('Moderatsiya bajarilmadi: '+error.message);}
   };
-  const moderateReview = (id,approved) => {
-    setReviews(current=>current.map(item=>item.id===id?{...item,status:approved?'approved':'rejected'}:item));
+  const moderateReview = async (id,approved) => {
+    try{
+      if(isSupabaseConfigured)await updateReviewModeration(id,approved);
+      setReviews(current=>current.map(item=>item.id===id?{...item,status:approved?'approved':'rejected'}:item));
+    }catch(error){setAppNotice('Sharh moderatsiyasi bajarilmadi: '+error.message);}
   };
-  const updateBookingStatus = (id,status) => setBookings(current=>current.map(item=>item.id===id?{...item,status}:item));
+  const updateBookingStatus = async (id,status) => {
+    const allowed=['new','confirmed','completed','cancelled'];
+    if(!allowed.includes(status)){setAppNotice('Buyurtma holati noto‘g‘ri.');return;}
+    try{
+      if(isSupabaseConfigured)await updateSupabaseBookingStatus(id,status);
+      const booking=providerInbox.find(item=>String(item.id)===String(id));
+      if(sessionUser?.role==='provider'){
+        setProviderInbox(current=>current.map(item=>String(item.id)===String(id)?{...item,status}:item));
+        if(booking?.customerId){
+          const customer={id:booking.customerId};
+          const customerBookings=readPersonalStorage(STORAGE.bookings,customer,[]);
+          savePersonalStorage(STORAGE.bookings,customer,customerBookings.map(item=>String(item.id)===String(id)?{...item,status}:item));
+        }
+      }else{
+        setBookings(current=>current.map(item=>String(item.id)===String(id)?{...item,status}:item));
+      }
+      setAppNotice('Buyurtma holati yangilandi.');
+    }catch(error){setAppNotice('Buyurtma holatini yangilashda xato: '+error.message);}
+  };
 
   const unreadCount=notifications.filter(item=>!item.read).length;
   const pendingListings=providerListings.filter(item=>item.reviewStatus!=='approved'&&item.reviewStatus!=='rejected');
