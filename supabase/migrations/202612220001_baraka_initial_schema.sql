@@ -137,7 +137,7 @@ create table if not exists public.bookings (
   provider_id uuid not null references public.profiles(id) on delete cascade,
   customer_name text not null default '',
   customer_phone text not null default '',
-  scheduled_at timestamptz not null check (scheduled_at > now()),
+  scheduled_at timestamptz not null,
   note text not null default '',
   status text not null default 'new' check (status in ('new','confirmed','completed','cancelled')),
   created_at timestamptz not null default now(),
@@ -551,6 +551,10 @@ security definer
 set search_path = public
 as $
 begin
+  if new.scheduled_at<=now() or new.scheduled_at>now()+interval '180 days' then
+    raise exception 'Booking must be scheduled in the next 180 days';
+  end if;
+
   select p.full_name,p.phone
     into new.customer_name,new.customer_phone
   from public.profiles p
