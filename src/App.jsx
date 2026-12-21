@@ -189,11 +189,11 @@ function App() {
 
   const allPlaces = useMemo(()=>[...demoPlaces,...legacyPlaces,...providerListings],[legacyPlaces,providerListings]);
   const filtered = useMemo(()=>{
-    const term=query.trim().toLowerCase();
+    const term=normalizeSearchQuery(query);
     return allPlaces
       .filter(p=>(category==='all'||p.category===category))
       .filter(p=>!favoritesOnly||favorites.includes(String(p.id)))
-      .filter(p=>(p.name+' '+p.type+' '+p.address+' '+(p.providerName||'')+' '+(p.productBrand||'')+' '+(p.productGroup||'')).toLowerCase().includes(term))
+      .filter(p=>normalizeSearchQuery([p.name,p.type,p.address,p.providerName,p.productBrand,p.productGroup,p.productCompatibility,p.productCode,p.fuel].filter(Boolean).join(' ')).includes(term))
       .sort((a,b)=>{
         if(sort==='price') return (a.price??Infinity)-(b.price??Infinity);
         if(sort==='nearest'&&userLocation) return haversine(userLocation,a)-haversine(userLocation,b);
@@ -202,7 +202,7 @@ function App() {
       });
   },[allPlaces,query,category,favoritesOnly,favorites,sort,userLocation,reviews]);
   const myListings = useMemo(()=>sessionUser?.role==='provider'
-    ? providerListings.filter(item=>normalizePhone(item.ownerPhone)===normalizePhone(sessionUser.phone))
+    ? providerListings.filter(item=>item.ownerId===sessionUser.id || normalizePhone(item.ownerPhone)===normalizePhone(sessionUser.phone))
     : [],[providerListings,sessionUser]);
   const myBookings = useMemo(()=>sessionUser?.role==='provider'
     ? providerInbox.filter(item=>myListings.some(listing=>String(listing.id)===String(item.listingId)))
@@ -222,14 +222,101 @@ function App() {
   ];
 
   const addNotification = (title,message) => {
-    setNotifications(current=>[{id:'notice-'+Date.now(),title,message,createdAt:new Date().toISOString(),read:false},...current].slice(0,60));
+    const notice={id:'notice-'+Date.now(),title,message,createdAt:new Date().toISOString(),read:false};
+    setNotifications(current=>[notice,...current].slice(0,60));
+    if(isSupabaseConfigured&&sessionUser?.id){
+      sendUserNotification({userId:sessionUser.id,title,message}).catch(error=>setAppNotice('Bildirishnoma serverga yuborilmadi: '+error.message));
+    }
   };
+  const completeSupabaseProfile = async authUser => {
+    const baseProfile=await loadCurrentProfile(authUser);
+    const profile=await ensureProviderBusiness(authUser,baseProfile);
+    setSessionUser(profile);
+    setAuthOpen(false);
+    setAuthMode('login');
+    setAuthMessage('');
+    setPendingOtpPhone('');
+    setAppNotice(profile.role==='provider'?'Hisobingiz tasdiqlandi. Biznes ma’lumotlari tekshiruv holatida.':'BARAKA hisobingizga muvaffaqiyatli kirdingiz.');
+    if(profile.role==='provider')setProviderPanelOpen(true);
+    return profile;
+  };
+  useEffect(()=>{
+    if(!isSupabaseConfigured||!supabase) return;
+    let alive=true;
+    supabase.auth.getSession().then(async({data,error})=>{
+      if(!alive) return;
+      if(error){setAppNotice('Supabase sessiyasini tekshirib bo‘lmadi.');return;}
+      if(data.session?.user){
+        try{const profile=await loadCurrentProfile(data.session.user);const completed=await ensureProviderBusiness(data.session.user,profile);if(alive)setSessionUser(completed);}
+        catch(problem){if(alive)setAppNotice('Profil ma’lumotlarini yuklashda xato: '+problem.message);}
+      }
+    });
+    const {data:{subscription}}=supabase.auth.onAuthStateChange((event)=>{
+      if(event==='SIGNED_OUT'&&alive)setSessionUser(null);
+    });
+    return()=>{alive=false;subscription.unsubscribe();};
+  },[]);
+  useEffect(()=>{
+    if(!isSupabaseConfigured) return;
+    let cancelled=false;
+    const loadCatalog=async()=>{
+      try{
+        const publicItems=await fetchPublicListings();
+        const ownItems=sessionUser?.role==='provider'?await fetchProviderListings(sessionUser.id):[];
+        if(cancelled)return;
+        const byId=new Map();
+        [...publicItems,...ownItems].forEach(item=>byId.set(String(item.id),item));
+        setProviderListings([...byId.values()]);
+      }catch(error){if(!cancelled)setAppNotice('Katalog bazadan yuklanmadi: '+error.message);}
+    };
+    loadCatalog();
+    return()=>{cancelled=true;};
+  },[sessionUser?.id,sessionUser?.role]);
+  useEffect(()=>{
+    if(!isSupabaseConfigured||!sessionUser?.id) return;
+    let cancelled=false;
+    const loadPrivateData=async()=>{
+      try{
+        const [favoriteIds,bookingRows,notificationRows]=await Promise.all([
+          fetchFavoritesForUser(sessionUser.id),
+          fetchUserBookings(sessionUser.id,sessionUser.role),
+          fetchUserNotifications(sessionUser.id)
+        ]);
+        if(cancelled)return;
+        setFavorites(favoriteIds);
+        const mappedBookings=(bookingRows||[]).map(row=>({
+          id:row.id,listingId:row.listing_id,listingName:row.listings?.name||'BARAKA xizmati',
+          customerId:row.customer_id,customerName:row.customer?.full_name||'',customerPhone:row.customer?.phone||'',
+          providerId:row.provider_id,requestedTime:row.scheduled_at,note:row.note,status:row.status,createdAt:row.created_at
+        }));
+        if(sessionUser.role==='provider')setProviderInbox(mappedBookings);else setBookings(mappedBookings);
+        setNotifications((notificationRows||[]).map(row=>({id:row.id,title:row.title,message:row.body,createdAt:row.created_at,read:Boolean(row.read_at)})));
+      }catch(error){if(!cancelled)setAppNotice('Shaxsiy ma’lumotlar yuklanmadi: '+error.message);}
+    };
+    loadPrivateData();
+    return()=>{cancelled=true;};
+  },[sessionUser?.id,sessionUser?.role]);
+  useEffect(()=>{
+    if(!isSupabaseConfigured||!providerListings.length)return;
+    let cancelled=false;
+    const ids=providerListings.filter(item=>item.verified||item.reviewStatus==='approved').map(item=>item.id);
+    if(!ids.length){setReviews([]);return;}
+    fetchPublicReviews(ids).then(rows=>{
+      if(cancelled)return;
+      setReviews((rows||[]).map(row=>({id:row.id,listingId:row.listing_id,customerId:row.customer_id,customerName:'BARAKA foydalanuvchisi',rating:row.rating,message:row.message,status:'approved',createdAt:row.created_at})));
+    }).catch(error=>{if(!cancelled)setAppNotice('Sharhlarni yuklashda xato: '+error.message);});
+    return()=>{cancelled=true;};
+  },[providerListings]);
   const openAuth = (mode='register') => {
-    setAuthMode(mode); setRegistrationRole('consumer'); setAuthMessage(''); setAuthOpen(true); setMenuOpen(false);
+    setAuthMode(mode); setRegistrationRole('consumer'); setAuthMessage(''); setPendingOtpPhone(''); setAuthOpen(true); setMenuOpen(false);
   };
   const openProviderPanel = () => { setProviderPanelOpen(true); setMenuOpen(false); };
-  const signOut = () => {
-    setSessionUser(null); setProviderPanelOpen(false); setAppNotice('Demo profilidan chiqdingiz.');
+  const signOut = async () => {
+    if(isSupabaseConfigured){
+      try{await signOutFromSupabase();}
+      catch(error){setAppNotice('Hisobdan chiqishda xato: '+error.message);return;}
+    }
+    setSessionUser(null); setProviderPanelOpen(false); setAppNotice('BARAKA hisobidan chiqdingiz.');
   };
   const handleAuthSubmit = event => {
     event.preventDefault();
