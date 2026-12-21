@@ -818,9 +818,7 @@ function App() {
           savePersonalStorage(STORAGE.bookings,customer,customerBookings.map(item=>String(item.id)===String(id)?{...item,status}:item));
           const statusText={new:'Yangi',confirmed:'Tasdiqlandi',completed:'Bajarildi',cancelled:'Bekor qilindi'}[status];
           const notification={id:'notice-'+Date.now(),title:'Buyurtma holati yangilandi',message:(booking.listingName||'BARAKA xizmati')+': '+statusText,createdAt:new Date().toISOString(),read:false};
-          if(isSupabaseConfigured){
-            await sendUserNotification({userId:booking.customerId,title:notification.title,message:notification.message});
-          }else{
+          if(!isSupabaseConfigured){
             const customerNotifications=readPersonalStorage(STORAGE.notifications,customer,[]);
             savePersonalStorage(STORAGE.notifications,customer,[notification,...customerNotifications].slice(0,60));
           }
