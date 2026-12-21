@@ -51,9 +51,10 @@ describe('booking, review, roadside and report validation', () => {
     expect(validateBooking('2026-12-23T10:00',now).valid).toBe(true);
     expect(validateBooking('2026-12-21T10:00',now).valid).toBe(false);
   });
-  it('rejects invalid review score', () => {
+  it('rejects invalid review score and oversized review text', () => {
     expect(validateReview(5,'Yaxshi xizmat').valid).toBe(true);
     expect(validateReview(6,'Noto‘g‘ri baho').valid).toBe(false);
+    expect(validateReview(5,'x'.repeat(1001)).valid).toBe(false);
   });
   it('requires a phone and address or GPS for roadside assistance', () => {
     expect(validateHelpRequest({type:'Evakuator',phone:'+998901234567',address:'Termiz'}).valid).toBe(true);
