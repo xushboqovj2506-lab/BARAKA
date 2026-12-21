@@ -318,33 +318,115 @@ function App() {
     }
     setSessionUser(null); setProviderPanelOpen(false); setAppNotice('BARAKA hisobidan chiqdingiz.');
   };
-  const handleAuthSubmit = event => {
+  const handleAuthSubmit = async event => {
     event.preventDefault();
-    const form=new FormData(event.currentTarget);
-    const phone=String(form.get('phone')||'').trim();
-    const phoneKey=normalizePhone(phone);
-    const password=String(form.get('password')||'');
-    const passwordConfirm=String(form.get('passwordConfirm')||'');
-    if(authMode==='register'){
-      const fullName=String(form.get('fullName')||'').trim();
-      const role=String(form.get('role')||'consumer');
-      const businessName=String(form.get('businessName')||'').trim();
-      const businessAddress=String(form.get('businessAddress')||'').trim();
-      const businessKind=String(form.get('businessKind')||'service');
-      if(password.length<8){setAuthMessage('Parol kamida 8 ta belgidan iborat bo‘lishi kerak.');return;}
-      if(password!==passwordConfirm){setAuthMessage('Parollar bir-biriga mos kelmadi.');return;}
-      if(role==='provider'&&(!businessName||!businessAddress)){setAuthMessage('Biznes nomi va manzili majburiy.');return;}
-      if(accounts.some(item=>normalizePhone(item.phone)===phoneKey)){setAuthMessage('Bu telefon bilan demo profil mavjud. Kirish bo‘limidan foydalaning.');return;}
-      const profile={id:'demo-user-'+Date.now(),fullName,phone,role,...(role==='provider'?{businessName,businessAddress,businessKind}:{}),createdAt:new Date().toISOString()};
-      setAccounts(current=>[...current,profile]); setSessionUser(profile); setAuthOpen(false);
-      setAppNotice(role==='provider'?'Biznes demo profili yaratildi. Kabinet ochildi.':'Iste’molchi demo profili yaratildi.');
-      if(role==='provider')setProviderPanelOpen(true);
-      return;
+    if(authBusy)return;
+    setAuthBusy(true);
+    setAuthMessage('');
+    try{
+      const form=new FormData(event.currentTarget);
+
+      if(authMode==='verify'){
+        const token=String(form.get('otp')||'').trim();
+        if(!/^\d{6,8}$/.test(token)){
+          setAuthMessage('SMS orqali kelgan 6–8 xonali tasdiqlash kodini kiriting.');
+          return;
+        }
+        if(!isSupabaseConfigured){
+          setAuthMessage('SMS tasdiqlash faqat Supabase ulanganida ishlaydi.');
+          return;
+        }
+        const result=await verifyPhoneOtp({phone:pendingOtpPhone,token});
+        if(!result.user)throw new Error('Telefon tasdiqlandi, lekin foydalanuvchi sessiyasi olinmadi.');
+        await completeSupabaseProfile(result.user);
+        return;
+      }
+
+      const phone=String(form.get('phone')||'').trim();
+      const phoneKey=normalizePhone(phone);
+      const password=String(form.get('password')||'');
+      const passwordConfirm=String(form.get('passwordConfirm')||'');
+
+      if(authMode==='register'){
+        const fullName=String(form.get('fullName')||'').trim();
+        const role=String(form.get('role')||'consumer');
+        const businessName=String(form.get('businessName')||'').trim();
+        const businessAddress=String(form.get('businessAddress')||'').trim();
+        const businessKind=String(form.get('businessKind')||'service');
+        const validation=validateAuth({fullName,phone,password,passwordConfirm,role,businessName,businessAddress});
+        if(!validation.valid){setAuthMessage(validation.message);return;}
+
+        if(isSupabaseConfigured){
+          const data=await signUpWithPhone({
+            phone:validation.value.phone,
+            password,
+            metadata:{
+              full_name:validation.value.fullName,
+              role,
+              business_name:validation.value.businessName,
+              business_address:validation.value.businessAddress,
+              business_kind:businessKind
+            }
+          });
+          if(!data.user)throw new Error('Supabase foydalanuvchi profilini qaytarmadi.');
+          setPendingOtpPhone(validation.value.phone);
+          if(data.session){
+            await completeSupabaseProfile(data.user);
+          }else{
+            setAuthMode('verify');
+            setAuthMessage(validation.value.phone+' raqamiga SMS tasdiqlash kodi yuborildi.');
+          }
+          return;
+        }
+
+        if(accounts.some(item=>normalizePhone(item.phone)===phoneKey)){
+          setAuthMessage('Bu telefon bilan demo profil mavjud. Kirish bo‘limidan foydalaning.');
+          return;
+        }
+        const profile={
+          id:'demo-user-'+Date.now(),
+          fullName:validation.value.fullName,
+          phone:validation.value.phone,
+          role,
+          ...(role==='provider'?{businessName:validation.value.businessName,businessAddress:validation.value.businessAddress,businessKind}:{}),
+          createdAt:new Date().toISOString()
+        };
+        setAccounts(current=>[...current,profile]);
+        setSessionUser(profile);
+        setAuthOpen(false);
+        setAppNotice(role==='provider'?'Biznes demo profili yaratildi. Kabinet ochildi.':'Iste’molchi demo profili yaratildi.');
+        if(role==='provider')setProviderPanelOpen(true);
+        return;
+      }
+
+      if(!isValidPhone(phone)){
+        setAuthMessage('Telefon raqamini to‘g‘ri kiriting.');
+        return;
+      }
+      if(password.length<8){
+        setAuthMessage('Parol kamida 8 ta belgidan iborat bo‘lishi kerak.');
+        return;
+      }
+      if(isSupabaseConfigured){
+        const data=await signInWithPhone({phone:toE164(phone),password});
+        if(!data.user)throw new Error('Kirish tasdiqlanmadi.');
+        await completeSupabaseProfile(data.user);
+        return;
+      }
+      const profile=accounts.find(item=>normalizePhone(item.phone)===phoneKey);
+      if(!profile){
+        setAuthMessage('Bu raqam bilan ushbu brauzerda demo profil topilmadi. Avval ro‘yxatdan o‘ting.');
+        return;
+      }
+      setSessionUser(profile);
+      setAuthOpen(false);
+      setAppNotice('Demo profilga kirdingiz. Parol serverda tekshirilmaydi.');
+      if(profile.role==='provider')setProviderPanelOpen(true);
+    }catch(error){
+      setAuthMessage(error?.message||'Autentifikatsiya vaqtida noma’lum xato yuz berdi.');
+    }finally{
+      setAuthBusy(false);
     }
-    const profile=accounts.find(item=>normalizePhone(item.phone)===phoneKey);
-    if(!profile){setAuthMessage('Bu raqam bilan ushbu brauzerda demo profil topilmadi. Avval ro‘yxatdan o‘ting.');return;}
-    setSessionUser(profile);setAuthOpen(false);setAppNotice('Demo profilga kirdingiz. Parol serverda tekshirilmaydi.');
-    if(profile.role==='provider')setProviderPanelOpen(true);
   };
 
   const useCurrentLocation = (purpose='user') => {
