@@ -531,7 +531,7 @@ function App() {
       detail:detail||serviceName+' — '+sessionUser.businessName,
       imageUrl,
       ownerPhone:sessionUser.phone,ownerId:sessionUser.id,isProviderAdded:true,
-      reviewStatus:editingListing?.reviewStatus||'pending',
+      reviewStatus:'pending',verified:false,
       updatedAt:new Date().toISOString(),
       promotion:promo,promoCode:promoCodeValue,queueMinutes,
       ...(categoryValue==='fuel'?{
