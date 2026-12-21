@@ -248,6 +248,29 @@ create trigger guard_profile_role_trigger
 before insert or update of role on public.profiles
 for each row execute function public.guard_profile_role();
 
+
+
+create or replace function public.guard_profile_private_fields()
+returns trigger
+language plpgsql
+set search_path = public
+as $
+begin
+  if not public.is_admin() and current_user not in ('postgres','service_role') then
+    new.id := old.id;
+    new.phone := old.phone;
+    new.role := old.role;
+    new.created_at := old.created_at;
+  end if;
+  return new;
+end;
+$;
+
+drop trigger if exists guard_profile_private_fields_trigger on public.profiles;
+create trigger guard_profile_private_fields_trigger
+before update on public.profiles
+for each row execute function public.guard_profile_private_fields();
+
 create or replace function public.guard_business_moderation()
 returns trigger
 language plpgsql
@@ -410,11 +433,6 @@ for select
 using (
   moderation_status='approved'
   or customer_id=auth.uid()
-  or exists(
-    select 1 from public.listings l
-    join public.businesses b on b.id=l.business_id
-    where l.id=listing_id and b.owner_id=auth.uid()
-  )
   or public.is_admin()
 );
 
@@ -523,6 +541,29 @@ create policy bookings_admin_read on public.bookings
 for select to authenticated
 using (public.is_admin());
 
+
+
+
+create or replace function public.fill_booking_customer_snapshot()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $
+begin
+  select p.full_name,p.phone
+    into new.customer_name,new.customer_phone
+  from public.profiles p
+  where p.id=new.customer_id;
+
+  return new;
+end;
+$;
+
+drop trigger if exists fill_booking_customer_snapshot_trigger on public.bookings;
+create trigger fill_booking_customer_snapshot_trigger
+before insert on public.bookings
+for each row execute function public.fill_booking_customer_snapshot();
 
 create or replace function public.notify_provider_on_new_booking()
 returns trigger
