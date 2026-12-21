@@ -232,8 +232,12 @@ language plpgsql
 set search_path = public
 as $$
 begin
-  if new.role = 'admin' and not public.is_admin() then
-    raise exception 'Only an existing administrator can assign the admin role';
+  -- Allow controlled database administrators (SQL Editor / service role)
+  -- to bootstrap the first admin; browser clients remain unable to self-promote.
+  if new.role = 'admin'
+     and not public.is_admin()
+     and current_user not in ('postgres','service_role') then
+    raise exception 'Only a database administrator can assign the admin role';
   end if;
   return new;
 end;
