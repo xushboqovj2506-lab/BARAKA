@@ -74,7 +74,11 @@ export function validateListing(input={}) {
       if(!['https:'].includes(url.protocol)) return {valid:false,message:'Rasm havolasi xavfsiz HTTPS bo‘lishi kerak.'};
     } catch { return {valid:false,message:'Rasm havolasi noto‘g‘ri formatda.'}; }
   }
-  if(category==='fuel' && input.availability && !ALLOWED_STATUSES.has(String(input.availability))) return {valid:false,message:'Yoqilg‘i mavjudligi noto‘g‘ri.'};
+  if(category==='fuel') {
+    const allowedFuelTypes=new Set(['AI-80','AI-92','AI-95','AI-98','Dizel','Metan','Propan']);
+    if(!allowedFuelTypes.has(String(input.fuel||'AI-92'))) return {valid:false,message:'Yoqilg‘i turini ro‘yxatdan tanlang.'};
+    if(!ALLOWED_STATUSES.has(String(input.availability||'available'))) return {valid:false,message:'Yoqilg‘i mavjudligi noto‘g‘ri.'};
+  }
   if(category==='parts' && input.stockStatus && !ALLOWED_STATUSES.has(String(input.stockStatus))) return {valid:false,message:'Mahsulot zaxira holati noto‘g‘ri.'};
   return {valid:true,message:'',value:{category,name,address,phone:toE164(phone),hours,price,priceUnit,imageUrl:String(input.imageUrl||'').trim()}};
 }
@@ -102,8 +106,9 @@ export function validateHelpRequest(input={}) {
   const note=sanitizeText(input.note,500);
   if(type.length<3) return {valid:false,message:'Yordam turini tanlang.'};
   if(!isValidPhone(phone)) return {valid:false,message:'Bog‘lanish uchun to‘g‘ri telefon raqamini kiriting.'};
+  const hasAnyCoordinate=input.lat!==null&&input.lat!==undefined || input.lng!==null&&input.lng!==undefined;
+  if(hasAnyCoordinate && !isValidCoordinate(input.lat,input.lng)) return {valid:false,message:'GPS uchun kenglik va uzunlik koordinatalarining ikkalasi ham to‘g‘ri bo‘lishi kerak.'};
   if(address.length<4 && !isValidCoordinate(input.lat,input.lng)) return {valid:false,message:'Manzilni kiriting yoki GPS joylashuvini biriktiring.'};
-  if(input.lat!=null && input.lng!=null && !isValidCoordinate(input.lat,input.lng)) return {valid:false,message:'GPS koordinatalari noto‘g‘ri.'};
   return {valid:true,message:'',value:{phone:toE164(phone),type,address,note}};
 }
 
