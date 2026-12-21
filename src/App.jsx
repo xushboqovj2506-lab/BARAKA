@@ -150,6 +150,7 @@ function App() {
   const [serviceMessage,setServiceMessage] = useState('');
   const [editingListing,setEditingListing] = useState(null);
   const [bookingOpen,setBookingOpen] = useState(false);
+  const [customerPanelOpen,setCustomerPanelOpen] = useState(false);
   const [notificationOpen,setNotificationOpen] = useState(false);
   const [helpOpen,setHelpOpen] = useState(false);
   const [helpLocation,setHelpLocation] = useState(null);
@@ -798,7 +799,9 @@ function App() {
     if(!allowed.includes(status)){setAppNotice('Buyurtma holati noto‘g‘ri.');return;}
     try{
       if(isSupabaseConfigured)await updateSupabaseBookingStatus(id,status);
-      const booking=providerInbox.find(item=>String(item.id)===String(id));
+      const booking=sessionUser?.role==='provider'
+        ? providerInbox.find(item=>String(item.id)===String(id))
+        : bookings.find(item=>String(item.id)===String(id));
       if(sessionUser?.role==='provider'){
         setProviderInbox(current=>current.map(item=>String(item.id)===String(id)?{...item,status}:item));
         if(booking?.customerId){
@@ -813,7 +816,19 @@ function App() {
           }
         }
       }else{
+        if(status!=='cancelled'){setAppNotice('Mijoz faqat buyurtmani bekor qilishi mumkin.');return;}
         setBookings(current=>current.map(item=>String(item.id)===String(id)?{...item,status}:item));
+        if(!isSupabaseConfigured&&booking?.providerId){
+          const provider={id:booking.providerId};
+          const providerBookings=readPersonalStorage(STORAGE.providerInbox,provider,[]);
+          savePersonalStorage(STORAGE.providerInbox,provider,providerBookings.map(item=>String(item.id)===String(id)?{...item,status}:item));
+          const providerNotifications=readPersonalStorage(STORAGE.notifications,provider,[]);
+          savePersonalStorage(STORAGE.notifications,provider,[{
+            id:'notice-'+Date.now(),title:'Mijoz buyurtmani bekor qildi',
+            message:(booking.listingName||'BARAKA xizmati')+' bo‘yicha so‘rov bekor qilindi.',
+            createdAt:new Date().toISOString(),read:false
+          },...providerNotifications].slice(0,60));
+        }
       }
       setAppNotice('Buyurtma holati yangilandi.');
     }catch(error){setAppNotice('Buyurtma holatini yangilashda xato: '+error.message);}
@@ -860,6 +875,7 @@ function App() {
         <button className="icon-action" type="button" onClick={()=>setNotificationOpen(true)} aria-label="Bildirishnomalar"><Bell size={17}/>{unreadCount>0&&<i>{unreadCount}</i>}</button>
         {sessionUser?<>
           {sessionUser.role==='provider'&&<button className="login-btn" type="button" onClick={openProviderPanel}><LayoutDashboard size={16}/> Kabinet</button>}
+          {sessionUser.role==='consumer'&&<button className="login-btn" type="button" onClick={()=>setCustomerPanelOpen(true)}><ClipboardList size={16}/> Buyurtmalarim ({bookings.length})</button>}
           <span className="user-chip"><span className="user-dot"/>{sessionUser.fullName}</span>
           <button className="login-btn signout-btn" type="button" onClick={signOut}><LogOut size={15}/> Chiqish</button>
         </>:<>
@@ -873,6 +889,7 @@ function App() {
     {menuOpen&&<div className="mobile-nav">
       <a href="#services" onClick={()=>setMenuOpen(false)}>Katalog</a><a href="#map" onClick={()=>setMenuOpen(false)}>Xarita</a><a href="#offers" onClick={()=>setMenuOpen(false)}>Aksiyalar</a><a href="#about" onClick={()=>setMenuOpen(false)}>Loyiha haqida</a>
       {sessionUser?.role==='provider'&&<button type="button" onClick={openProviderPanel}><LayoutDashboard size={16}/> Biznes kabineti</button>}
+      {sessionUser?.role==='consumer'&&<button type="button" onClick={()=>{setCustomerPanelOpen(true);setMenuOpen(false);}}><ClipboardList size={16}/> Buyurtmalarim ({bookings.length})</button>}
       {sessionUser?<button type="button" onClick={signOut}><LogOut size={16}/> Chiqish</button>:<><button type="button" onClick={()=>openAuth('login')}><LogIn size={16}/> Kirish</button><button className="mobile-register" type="button" onClick={()=>openAuth('register')}><UserPlus size={16}/> Ro‘yxatdan o‘tish</button></>}
     </div>}
 
@@ -1062,6 +1079,8 @@ function App() {
         <div className="add-place-actions"><button type="button" className="cancel-add-btn" onClick={()=>{setServiceFormOpen(false);setEditingListing(null);}}>Bekor qilish</button><button type="submit" className="auth-submit"><Plus size={17}/> Saqlash</button></div>
       </form>
     </section></div>}
+
+    {customerPanelOpen&&sessionUser?.role==='consumer'&&<div className="simple-overlay" onMouseDown={e=>{if(e.target===e.currentTarget)setCustomerPanelOpen(false);}}><section className="simple-modal notification-modal"><button className="auth-close" onClick={()=>setCustomerPanelOpen(false)}><X size={19}/></button><div className="eyebrow">MIJOZ KABINETI</div><h2>Buyurtmalarim</h2><p>Servis va boshqa xizmatlar bo‘yicha yuborgan so‘rovlaringiz va holatlari.</p><div className="notification-list">{bookings.length===0?<div className="provider-empty compact"><ClipboardList size={24}/><b>Hali buyurtma yo‘q</b><span>Katalogdan xizmat tanlab, oldindan band qilishingiz mumkin.</span></div>:bookings.map(item=><div className="customer-booking-item" key={item.id}><div className="customer-booking-head"><b>{item.listingName}</b><span className={'booking-status status-'+item.status}>{({new:'Yangi',confirmed:'Tasdiqlandi',completed:'Bajarildi',cancelled:'Bekor qilindi'})[item.status]||item.status}</span></div><p><CalendarClock size={13}/>{item.requestedTime?new Date(item.requestedTime).toLocaleString('uz-UZ'):'Vaqt belgilanmagan'}</p>{item.providerName&&<p><Store size={13}/>{item.providerName}</p>}{item.providerPhone&&<p><Phone size={13}/><a href={'tel:'+item.providerPhone}>{item.providerPhone}</a></p>}{item.note&&<small>{item.note}</small>}{['new','confirmed'].includes(item.status)&&<button className="cancel-add-btn" type="button" onClick={()=>updateBookingStatus(item.id,'cancelled')}>Buyurtmani bekor qilish</button>}</div>)}</div><button className="cancel-add-btn" onClick={()=>setCustomerPanelOpen(false)}>Yopish</button></section></div>}
 
     {bookingOpen&&selected&&<div className="simple-overlay" onMouseDown={e=>{if(e.target===e.currentTarget)setBookingOpen(false);}}><section className="simple-modal"><button className="auth-close" onClick={()=>setBookingOpen(false)}><X size={19}/></button><div className="eyebrow">OLDINDAN BAND QILISH</div><h2>{selected.name}</h2><p>Qulay vaqtni kiriting. Demo so‘rov hozircha faqat ushbu brauzerda saqlanadi.</p><form className="simple-form" onSubmit={requestBooking}><label>Istalgan sana va vaqt<input name="requestedTime" type="datetime-local" min={new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16)} max={new Date(Date.now()+180*24*60*60*1000-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16)} required/></label><label>Izoh<textarea name="note" rows="3" placeholder="Avtomobil modeli yoki kerakli xizmat..."/></label>{bookingMessage&&<div className="auth-message" role="alert">{bookingMessage}</div>}<button className="auth-submit" type="submit"><CalendarClock size={16}/> So‘rov yaratish</button></form></section></div>}
 
