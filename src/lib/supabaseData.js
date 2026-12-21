@@ -304,16 +304,17 @@ export async function fetchProviderListings(userId) {
   }));
 }
 
-export async function fetchPublicReviews(listingIds=[]) {
+export async function fetchPublicReviews(listingIds=[],userId=null) {
   const client=requireSupabase();
   if(!listingIds.length) return [];
-  return throwIfError(await client
+  let query=client
     .from('reviews')
-    .select('id,listing_id,customer_id,rating,message,created_at')
-    .in('listing_id',listingIds)
-    .eq('moderation_status','approved')
-    .order('created_at',{ascending:false})
-    .limit(1000));
+    .select('id,listing_id,customer_id,rating,message,moderation_status,created_at')
+    .in('listing_id',listingIds);
+  query=userId
+    ? query.or('moderation_status.eq.approved,customer_id.eq.'+userId)
+    : query.eq('moderation_status','approved');
+  return throwIfError(await query.order('created_at',{ascending:false}).limit(1000));
 }
 
 export async function fetchFavoritesForUser(userId) {
