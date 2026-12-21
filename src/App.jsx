@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { MapContainer, TileLayer, Marker, Popup, useMapEvents } from 'react-leaflet';
+import { MapContainer, TileLayer, Marker, Popup, useMapEvents, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import {
   Search, MapPin, Fuel, Wrench, Droplets, SlidersHorizontal, Navigation,
@@ -87,6 +87,15 @@ function MapPicker({ coords, onPick, onLocate, locateDisabled=false }) {
     </div>
   </div>;
 }
+function MapViewportController({ center }) {
+  const map = useMap();
+  useEffect(() => {
+    if (center && Number.isFinite(center.lat) && Number.isFinite(center.lng)) {
+      map.flyTo([center.lat,center.lng],Math.max(map.getZoom(),14),{animate:true,duration:0.6});
+    }
+  },[center?.lat,center?.lng,map]);
+  return null;
+}
 function Stars({ value=0, count=0 }) {
   return <span className="rating-inline"><Star size={14} fill={value?'currentColor':'none'}/><b>{value?value.toFixed(1):'Yangi'}</b>{count>0&&<small>({count})</small>}</span>;
 }
@@ -122,6 +131,8 @@ function App() {
   const [bookingOpen,setBookingOpen] = useState(false);
   const [notificationOpen,setNotificationOpen] = useState(false);
   const [helpOpen,setHelpOpen] = useState(false);
+  const [helpLocation,setHelpLocation] = useState(null);
+  const [bookingMessage,setBookingMessage] = useState('');
   const [reportOpen,setReportOpen] = useState(false);
   const [adminOpen,setAdminOpen] = useState(false);
   const [reviewRating,setReviewRating] = useState('5');
@@ -221,7 +232,7 @@ function App() {
     navigator.geolocation.getCurrentPosition(
       position=>{
         const point={lat:position.coords.latitude,lng:position.coords.longitude};
-        if(forHelp)setServiceCoords(point);else setUserLocation(point);
+        if(forHelp)setHelpLocation(point);else setUserLocation(point);
         setAppNotice(forHelp?'Yordam so‘rovi uchun joylashuv tanlandi.':'Joylashuvingiz olindi. Eng yaqin nuqtalar saralanadi.');
       },
       ()=>setAppNotice('Joylashuv olinmadi. Brauzerda ruxsat bering yoki xaritadan tanlang.'),
@@ -308,6 +319,12 @@ function App() {
     if(!selected)return;
     const form=new FormData(event.currentTarget);
     const requestedTime=String(form.get('requestedTime')||'');
+    const requestedDate=new Date(requestedTime);
+    if(!requestedTime||Number.isNaN(requestedDate.getTime())||requestedDate.getTime()<=Date.now()){
+      setBookingMessage('Band qilish vaqti kelajakdagi sana va vaqt bo‘lishi kerak.');
+      return;
+    }
+    setBookingMessage('');
     const note=String(form.get('note')||'').trim();
     const booking={id:'booking-'+Date.now(),listingId:selected.id,listingName:selected.name,providerName:selected.providerName||selected.name,providerPhone:selected.phone,customerName:sessionUser.fullName,customerPhone:sessionUser.phone,requestedTime,note,status:'new',createdAt:new Date().toISOString()};
     setBookings(current=>[booking,...current]);setBookingOpen(false);
@@ -335,7 +352,7 @@ function App() {
     const phone=String(form.get('helpPhone')||sessionUser?.phone||'').trim();
     const address=String(form.get('helpAddress')||'').trim();
     const note=String(form.get('helpNote')||'').trim();
-    const request={id:'help-'+Date.now(),type,phone,address,note,location:serviceCoords,createdAt:new Date().toISOString(),status:'demo'};
+    const request={id:'help-'+Date.now(),type,phone,address,note,location:helpLocation,createdAt:new Date().toISOString(),status:'demo'};
     setHelpRequests(current=>[request,...current]);setHelpOpen(false);
     setAppNotice('Yo‘l-yordam so‘rovi demo qurilmada qayd etildi. Dispetcherga yoki qutqaruv xizmatiga yuborilmadi.');
     addNotification('Yo‘l-yordam so‘rovi qayd etildi','So‘rov faqat ushbu brauzerda saqlandi; haqiqiy dispetcher ulanmagan.');
@@ -402,7 +419,7 @@ function App() {
           <div className="eyebrow"><span/> TERMIZ HAYDOVCHILARI UCHUN</div>
           <h1>Yo‘lingizdagi<br/><em>barcha qulaylik — BARAKA.</em></h1>
           <p>Yoqilg‘i, avtoservis, avtoyuvish, ehtiyot qismlar va avtomobil aksessuarlari — barchasi bitta platformada.</p>
-          <div className="hero-buttons"><a className="primary-btn" href="#services">Katalogni ko‘rish <ArrowUpRight size={17}/></a><button className="secondary-btn" type="button" onClick={()=>setHelpOpen(true)}><LifeBuoy size={16}/> Yo‘lda yordam kerakmi?</button></div>
+          <div className="hero-buttons"><a className="primary-btn" href="#services">Katalogni ko‘rish <ArrowUpRight size={17}/></a><button className="secondary-btn" type="button" onClick={()=>{setHelpLocation(null);setHelpOpen(true);}}><LifeBuoy size={16}/> Yo‘lda yordam kerakmi?</button></div>
           <div className="hero-stats"><div><b>5</b><span>Yo‘nalish</span></div><div><b>Termiz</b><span>Asosiy hudud</span></div><div><b>24/7</b><span>Qidiruv imkoniyati</span></div></div>
         </div>
         <div className="hero-art"><div className="orbit orbit-one"/><div className="orbit orbit-two"/>
@@ -416,7 +433,7 @@ function App() {
         <button onClick={()=>{setCategory('service');document.getElementById('services')?.scrollIntoView({behavior:'smooth'});}}><Wrench/><span>Servis</span></button>
         <button onClick={()=>{setCategory('wash');document.getElementById('services')?.scrollIntoView({behavior:'smooth'});}}><Droplets/><span>Avtoyuvish</span></button>
         <button onClick={()=>{setCategory('parts');document.getElementById('services')?.scrollIntoView({behavior:'smooth'});}}><ShoppingBag/><span>Ehtiyot qismlar</span></button>
-        <button onClick={()=>setHelpOpen(true)}><LifeBuoy/><span>Yo‘l yordami</span></button>
+        <button onClick={()=>{setHelpLocation(null);setHelpOpen(true);}}><LifeBuoy/><span>Yo‘l yordami</span></button>
       </section>
 
       <section id="services" className="services-section">
@@ -456,6 +473,7 @@ function App() {
           <div id="map" className="map-panel">
             <div className="map-heading"><div><b>Termiz xaritasi</b><span>Nuqtalar demo yoki biznes kiritgan ma’lumotlardan iborat</span></div><Navigation size={18}/></div>
             <MapContainer center={userLocation?[userLocation.lat,userLocation.lng]:[37.224,67.278]} zoom={13} scrollWheelZoom={false}>
+              <MapViewportController center={userLocation}/>
               <TileLayer attribution='&copy; OpenStreetMap' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"/>
               {userLocation&&<Marker position={[userLocation.lat,userLocation.lng]}><Popup>Sizning joylashuvingiz</Popup></Marker>}
               {filtered.filter(p=>Number.isFinite(Number(p.lat))&&Number.isFinite(Number(p.lng))).map(p=><Marker key={p.id} position={[Number(p.lat),Number(p.lng)]} icon={mapIcon} eventHandlers={{click:()=>setSelected(p)}}><Popup><b>{p.name}</b><br/>{p.address}</Popup></Marker>)}
@@ -480,7 +498,7 @@ function App() {
       </section>
 
       <section className="road-help-section">
-        <div className="road-help-icon"><LifeBuoy size={28}/></div><div><div className="eyebrow">YO‘LDA QOLIB KETDINGIZMI?</div><h2>Yo‘l-transport yordamini toping</h2><p>Evakuator, shina ta’miri, akkumulyator va mobil usta xizmatlariga so‘rov tayyorlash.</p></div><button className="primary-btn" onClick={()=>setHelpOpen(true)}>Yordam so‘rash <ArrowUpRight size={16}/></button>
+        <div className="road-help-icon"><LifeBuoy size={28}/></div><div><div className="eyebrow">YO‘LDA QOLIB KETDINGIZMI?</div><h2>Yo‘l-transport yordamini toping</h2><p>Evakuator, shina ta’miri, akkumulyator va mobil usta xizmatlariga so‘rov tayyorlash.</p></div><button className="primary-btn" onClick={()=>{setHelpLocation(null);setHelpOpen(true);}}>Yordam so‘rash <ArrowUpRight size={16}/></button>
       </section>
 
       <section className="role-explainer">
@@ -509,7 +527,7 @@ function App() {
       {selected.promotion&&<div className="drawer-promo"><Percent size={15}/><b>{selected.promotion}</b>{selected.promoCode&&<span>Promo-kod: {selected.promoCode}</span>}</div>}
       <p>{selected.detail}</p>
       {(selected.isProviderAdded||selected.isDemo||selected.isUserAdded)&&<p className="pending-note">{selected.isDemo?'Demo ma’lumot: narx, telefon, mavjudlik va joylashuv tasdiqlanmagan.':selected.verified?'Biznes ma’lumoti demo moderator panelida tasdiqlangan.':'Biznes kiritgan ma’lumot. Hozircha demo katalogida tasdiqlanmagan.'}</p>}
-      <div className="drawer-actions"><button className="secondary-btn" onClick={()=>toggleFavorite(selected)}><Heart size={15} fill={favorites.includes(String(selected.id))?'currentColor':'none'}/>{favorites.includes(String(selected.id))?'Sevimlidan olish':'Sevimliga saqlash'}</button><button className="primary-btn" onClick={()=>setBookingOpen(true)}><CalendarClock size={15}/> Band qilish</button></div>
+      <div className="drawer-actions"><button className="secondary-btn" onClick={()=>toggleFavorite(selected)}><Heart size={15} fill={favorites.includes(String(selected.id))?'currentColor':'none'}/>{favorites.includes(String(selected.id))?'Sevimlidan olish':'Sevimliga saqlash'}</button><button className="primary-btn" onClick={()=>{setBookingMessage('');setBookingOpen(true);}}><CalendarClock size={15}/> Band qilish</button></div>
       <button className="report-inline" onClick={()=>setReportOpen(true)}><AlertTriangle size={14}/> Noto‘g‘ri ma’lumot haqida shikoyat</button>
       {selected.phone&&<a href={'tel:'+selected.phone} className="primary-btn call-btn"><Phone size={16}/> {selected.phone}</a>}
       <form className="review-form" onSubmit={submitReview}><b>Fikr va baho qoldiring</b><label>Reyting<select value={reviewRating} onChange={e=>setReviewRating(e.target.value)}><option value="5">5 — A’lo</option><option value="4">4 — Yaxshi</option><option value="3">3 — O‘rtacha</option><option value="2">2 — Yomon</option><option value="1">1 — Juda yomon</option></select></label><textarea name="reviewMessage" rows="2" value={reviewMessage} onChange={e=>setReviewMessage(e.target.value)} placeholder="Tajriba va fikringiz..."/><button type="submit" className="auth-submit"><Star size={15}/> Baholashni yuborish</button></form>
@@ -575,7 +593,7 @@ function App() {
       </form>
     </section></div>}
 
-    {bookingOpen&&selected&&<div className="simple-overlay" onMouseDown={e=>{if(e.target===e.currentTarget)setBookingOpen(false);}}><section className="simple-modal"><button className="auth-close" onClick={()=>setBookingOpen(false)}><X size={19}/></button><div className="eyebrow">OLDINDAN BAND QILISH</div><h2>{selected.name}</h2><p>Qulay vaqtni kiriting. Demo so‘rov hozircha faqat ushbu brauzerda saqlanadi.</p><form className="simple-form" onSubmit={requestBooking}><label>Istalgan sana va vaqt<input name="requestedTime" type="datetime-local" required/></label><label>Izoh<textarea name="note" rows="3" placeholder="Avtomobil modeli yoki kerakli xizmat..."/></label><button className="auth-submit" type="submit"><CalendarClock size={16}/> So‘rov yaratish</button></form></section></div>}
+    {bookingOpen&&selected&&<div className="simple-overlay" onMouseDown={e=>{if(e.target===e.currentTarget)setBookingOpen(false);}}><section className="simple-modal"><button className="auth-close" onClick={()=>setBookingOpen(false)}><X size={19}/></button><div className="eyebrow">OLDINDAN BAND QILISH</div><h2>{selected.name}</h2><p>Qulay vaqtni kiriting. Demo so‘rov hozircha faqat ushbu brauzerda saqlanadi.</p><form className="simple-form" onSubmit={requestBooking}><label>Istalgan sana va vaqt<input name="requestedTime" type="datetime-local" min={new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16)} required/></label><label>Izoh<textarea name="note" rows="3" placeholder="Avtomobil modeli yoki kerakli xizmat..."/></label>{bookingMessage&&<div className="auth-message" role="alert">{bookingMessage}</div>}<button className="auth-submit" type="submit"><CalendarClock size={16}/> So‘rov yaratish</button></form></section></div>}
 
     {reportOpen&&selected&&<div className="simple-overlay" onMouseDown={e=>{if(e.target===e.currentTarget)setReportOpen(false);}}><section className="simple-modal"><button className="auth-close" onClick={()=>setReportOpen(false)}><X size={19}/></button><div className="eyebrow">MODERATSIYA</div><h2>Shikoyat yuborish</h2><p>{selected.name} bo‘yicha noto‘g‘ri narx, manzil, mavjudlik yoki boshqa muammoni ko‘rsating.</p><form className="simple-form" onSubmit={submitReport}><label>Shikoyat sababi<select name="reportReason"><option>Narx noto‘g‘ri</option><option>Manzil yoki telefon noto‘g‘ri</option><option>Xizmat / mahsulot mavjud emas</option><option>Firibgarlik yoki shubhali e’lon</option><option>Boshqa muammo</option></select></label><label>Izoh<textarea name="reportNote" rows="3" placeholder="Muammoni qisqacha tushuntiring..."/></label><button className="auth-submit" type="submit"><Send size={16}/> Shikoyatni yuborish</button></form></section></div>}
 
