@@ -135,6 +135,8 @@ create table if not exists public.bookings (
   listing_id uuid not null references public.listings(id) on delete cascade,
   customer_id uuid not null references public.profiles(id) on delete cascade,
   provider_id uuid not null references public.profiles(id) on delete cascade,
+  customer_name text not null default '',
+  customer_phone text not null default '',
   scheduled_at timestamptz not null check (scheduled_at > now()),
   note text not null default '',
   status text not null default 'new' check (status in ('new','confirmed','completed','cancelled')),
@@ -383,6 +385,7 @@ with check (
     join public.businesses b on b.id=l.business_id
     where l.id=listing_id and l.review_status='approved'
       and b.status='approved' and b.owner_id=provider_id
+      and b.owner_id <> auth.uid()
   )
 );
 
@@ -498,3 +501,15 @@ drop policy if exists listing_images_owner_delete on storage.objects;
 create policy listing_images_owner_delete on storage.objects
 for delete to authenticated
 using (bucket_id='listing-images' and owner_id=auth.uid()::text);
+
+
+drop policy if exists reviews_admin_update on public.reviews;
+create policy reviews_admin_update on public.reviews
+for update to authenticated
+using (public.is_admin())
+with check (public.is_admin());
+
+drop policy if exists bookings_admin_read on public.bookings;
+create policy bookings_admin_read on public.bookings
+for select to authenticated
+using (public.is_admin());
