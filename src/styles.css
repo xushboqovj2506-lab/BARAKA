@@ -327,3 +327,142 @@ footer{border-top:1px solid #ffffff18;max-width:1240px;margin:auto;padding:25px 
   .provider-footer-actions button{width:100%;justify-content:center}
   .add-place-btn{font-size:10px;padding:11px 12px}
 }
+
+
+/* BARAKA expansion: parts catalog, customer tools and business workflows */
+.icon-action{position:relative;width:38px;height:38px;border:1px solid rgba(255,255,255,.14);border-radius:12px;background:rgba(255,255,255,.055);color:#e6f4eb;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.icon-action i{position:absolute;right:-4px;top:-5px;min-width:17px;height:17px;padding:0 4px;border-radius:20px;background:#b6f36a;color:#14231a;font-size:10px;font-style:normal;font-weight:800;display:grid;place-items:center}
+.quick-services{max-width:1240px;margin:-15px auto 64px;padding:0 28px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;position:relative;z-index:2}
+.quick-services button{min-height:78px;border:1px solid rgba(211,239,220,.14);border-radius:18px;background:rgba(255,255,255,.075);backdrop-filter:blur(16px);color:#e8f4eb;display:flex;align-items:center;justify-content:center;gap:11px;font:600 14px inherit;cursor:pointer;transition:transform .2s,border-color .2s,background .2s}
+.quick-services button:hover{transform:translateY(-4px);border-color:rgba(182,243,106,.5);background:rgba(182,243,106,.1)}
+.quick-services svg{width:20px;height:20px;color:#b6f36a}
+.catalog-toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:15px 0 22px}
+.catalog-toolbar .category-tabs{flex:1;margin:0}
+.favorites-filter,.nearby-btn{min-height:39px;padding:0 13px;border:1px solid rgba(255,255,255,.12);border-radius:12px;background:rgba(255,255,255,.055);color:#dcebe0;display:inline-flex;align-items:center;justify-content:center;gap:7px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+.favorites-filter.active{background:rgba(182,243,106,.14);border-color:rgba(182,243,106,.5);color:#c7fa8b}
+.nearby-btn:hover,.favorites-filter:hover{border-color:rgba(182,243,106,.45)}
+.place-card{position:relative}
+.place-card .place-info{padding-right:30px}
+.favorite-btn{position:absolute;right:45px;top:15px;width:30px;height:30px;border:0;border-radius:10px;background:rgba(255,255,255,.055);color:#a9bcaf;display:grid;place-items:center;cursor:pointer}
+.favorite-btn.active{color:#ff8c9e;background:rgba(255,117,139,.12)}
+.card-extra{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:9px}
+.rating-inline{display:inline-flex;align-items:center;gap:4px;color:#f3c969;font-size:12px}
+.rating-inline b{color:#dbe8df;font-size:11px}
+.rating-inline small{color:#8ea497;font-size:10px}
+.availability{display:inline-flex;align-items:center;border-radius:30px;padding:4px 8px;font-size:10px;font-weight:800;background:rgba(255,255,255,.07);color:#cbd8ce}
+.availability.available{background:rgba(105,214,133,.12);color:#92e6a4}
+.availability.limited{background:rgba(255,190,92,.13);color:#f7c878}
+.availability.out{background:rgba(255,111,111,.12);color:#ff9999}
+.promo-mini{display:inline-flex;align-items:center;gap:4px;color:#c4f28a;font-size:10px;font-weight:700}
+.verified-badge{display:inline-flex!important;align-items:center;gap:3px!important;background:rgba(97,190,255,.12)!important;color:#8dcfff!important}
+.feature-strip{max-width:1184px;margin:42px auto 70px;padding:0 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}
+.feature-strip>div{min-height:132px;padding:21px;border:1px solid rgba(255,255,255,.09);border-radius:18px;background:rgba(255,255,255,.045);display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.feature-strip svg{color:#b6f36a;width:22px;height:22px}
+.feature-strip b{font-size:14px;color:#e7f2e9}
+.feature-strip span{font-size:12px;line-height:1.55;color:#9db2a3}
+.offers-section{max-width:1184px;margin:0 auto 58px;padding:34px 38px;border:1px solid rgba(182,243,106,.2);border-radius:24px;background:linear-gradient(115deg,rgba(182,243,106,.1),rgba(255,255,255,.035) 55%,rgba(255,255,255,.02));display:grid;grid-template-columns:1.2fr .8fr;gap:36px;align-items:center}
+.offers-copy h2{margin:10px 0 10px;font-size:clamp(24px,3vw,34px);color:#eff8f1}
+.offers-copy p{max-width:580px;margin:0;color:#a9bcb0;font-size:14px;line-height:1.7}
+.loyalty-points{margin-top:20px;display:inline-flex;align-items:center;gap:11px;padding:11px 15px;border:1px solid rgba(182,243,106,.23);border-radius:14px;background:rgba(182,243,106,.08);color:#c6f58c}
+.loyalty-points div{display:flex;flex-direction:column;gap:2px}
+.loyalty-points b{font-size:15px}
+.loyalty-points span{font-size:11px;color:#9fb29f}
+.promo-check-form{padding:21px;border:1px solid rgba(255,255,255,.1);border-radius:17px;background:rgba(7,17,12,.35)}
+.promo-check-form label{display:block;margin-bottom:10px;color:#e9f3eb;font-size:13px;font-weight:800}
+.promo-check-form>div{display:flex;gap:8px}
+.promo-check-form input,.simple-form input,.simple-form select,.simple-form textarea,.review-form select,.review-form textarea{width:100%;min-width:0;padding:12px 13px;border:1px solid rgba(255,255,255,.14);border-radius:11px;background:rgba(255,255,255,.06);color:#edf7ef;font:inherit;font-size:13px;outline:none}
+.promo-check-form input:focus,.simple-form input:focus,.simple-form select:focus,.review-form select:focus,.review-form textarea:focus{border-color:rgba(182,243,106,.65)}
+.promo-check-form button{display:inline-flex;align-items:center;gap:6px;padding:0 13px;border:0;border-radius:11px;background:#b6f36a;color:#14231a;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap}
+.promo-check-form p{margin:10px 0 0;color:#c4f28a;font-size:12px;line-height:1.5}
+.promo-check-form small{display:block;margin-top:10px;color:#84998c;font-size:10px;line-height:1.5}
+.road-help-section{max-width:1184px;margin:0 auto 66px;padding:26px 30px;border:1px solid rgba(255,255,255,.1);border-radius:20px;background:rgba(255,255,255,.045);display:flex;align-items:center;gap:19px}
+.road-help-icon{flex:0 0 58px;width:58px;height:58px;border-radius:17px;background:rgba(182,243,106,.12);color:#b6f36a;display:grid;place-items:center}
+.road-help-section>div:nth-child(2){flex:1}
+.road-help-section h2{margin:5px 0 6px;color:#edf7ef;font-size:22px}
+.road-help-section p{margin:0;color:#9fb1a5;font-size:13px;line-height:1.5}
+.road-help-section>.primary-btn{white-space:nowrap}
+.drawer-actions{display:flex;gap:9px;margin:16px 0 10px}
+.drawer-actions>*{flex:1;justify-content:center;min-width:0;padding:12px 10px;font-size:11px}
+.call-btn{width:100%;justify-content:center;margin:0 0 18px}
+.drawer-promo{margin:13px 0;padding:12px;border-radius:12px;background:rgba(182,243,106,.09);color:#c6f58c;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px}
+.drawer-promo span{width:100%;padding-left:23px;color:#e7f3de;font-weight:700}
+.review-form{margin-top:20px;padding-top:17px;border-top:1px solid rgba(255,255,255,.1);display:flex;flex-direction:column;gap:9px}
+.review-form>b,.recent-reviews>b{font-size:13px;color:#e8f3eb}
+.review-form label{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#9fb2a5;font-size:12px}
+.review-form select{max-width:180px}
+.review-form .auth-submit{width:100%;justify-content:center}
+.recent-reviews{margin-top:18px;padding-top:14px;border-top:1px solid rgba(255,255,255,.1);display:flex;flex-direction:column;gap:10px}
+.recent-reviews>div{padding:10px;border:1px solid rgba(255,255,255,.08);border-radius:11px;display:flex;flex-direction:column;gap:5px}
+.recent-reviews>div>span:not(.rating-inline){color:#b5c6ba;font-size:12px;line-height:1.5}
+.recent-reviews small{color:#83998b;font-size:10px}
+.conditional-fields{padding:12px;border:1px solid rgba(255,255,255,.1);border-radius:13px;background:rgba(255,255,255,.035);display:flex;flex-direction:column;gap:10px}
+.conditional-title{display:flex;align-items:center;gap:7px;color:#c4f28a;font-size:12px;font-weight:800}
+.extended-form-modal{max-height:90vh;overflow-y:auto}
+.edit-listing-btn{width:31px;height:31px;border:1px solid rgba(255,255,255,.12);border-radius:9px;background:rgba(255,255,255,.05);color:#c5f18e;display:grid;place-items:center;cursor:pointer;flex-shrink:0}
+.booking-head{margin-top:23px}
+.booking-row,.moderation-row{padding:12px 13px;border:1px solid rgba(255,255,255,.09);border-radius:13px;background:rgba(255,255,255,.035);display:flex;align-items:center;justify-content:space-between;gap:13px}
+.booking-row>div,.moderation-row>div:first-child{min-width:0;display:flex;flex-direction:column;gap:5px}
+.booking-row b,.moderation-row b{color:#e7f3e9;font-size:12px}
+.booking-row span,.moderation-row span{color:#a6b9ab;font-size:11px;line-height:1.45}
+.booking-row small,.moderation-row small{color:#83998b;font-size:10px}
+.booking-row select{max-width:130px;padding:8px 9px;border:1px solid rgba(255,255,255,.13);border-radius:9px;background:#1b2d22;color:#e5f0e8;font-size:11px}
+.moderation-row>div:last-child{display:flex;gap:6px;flex-shrink:0}
+.moderate-approve,.moderate-reject{padding:8px 9px;border:1px solid rgba(255,255,255,.12);border-radius:9px;display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:800;cursor:pointer}
+.moderate-approve{background:rgba(107,214,131,.1);color:#9be8a6}
+.moderate-reject{background:rgba(255,109,109,.1);color:#ff9f9f}
+.provider-empty.compact{min-height:55px;padding:15px;font-size:12px}
+.simple-overlay{position:fixed;inset:0;z-index:1200;background:rgba(3,9,6,.8);backdrop-filter:blur(11px);display:flex;align-items:center;justify-content:center;padding:18px}
+.simple-modal{position:relative;width:min(100%,480px);max-height:90vh;overflow-y:auto;padding:28px;border:1px solid rgba(255,255,255,.13);border-radius:22px;background:#14231a;box-shadow:0 25px 90px rgba(0,0,0,.45)}
+.simple-modal h2{margin:9px 0;color:#edf7ef;font-size:25px}
+.simple-modal>p{margin:0 0 20px;color:#9fb2a5;font-size:13px;line-height:1.6}
+.simple-form{display:flex;flex-direction:column;gap:13px}
+.simple-form label{display:flex;flex-direction:column;gap:7px;color:#d7e6da;font-size:12px;font-weight:700}
+.simple-form select option,.review-form select option{background:#17271d;color:#f0f7f1}
+.simple-form .auth-submit{width:100%;justify-content:center;margin-top:4px}
+.location-help-btn{align-self:flex-start}
+.notification-modal{width:min(100%,560px)}
+.notification-list{max-height:55vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin:17px 0}
+.notification-item{display:flex;gap:11px;padding:12px;border:1px solid rgba(182,243,106,.13);border-radius:13px;background:rgba(182,243,106,.055)}
+.notification-item.read{opacity:.62;border-color:rgba(255,255,255,.08);background:rgba(255,255,255,.025)}
+.notification-item>span{color:#c5f28b}
+.notification-item b{display:block;color:#e7f3e9;font-size:12px}
+.notification-item p{margin:5px 0;color:#a8b9ad;font-size:11px;line-height:1.5}
+.notification-item small{color:#83988b;font-size:10px}
+.admin-modal{max-width:900px}
+.admin-modal .moderation-row{align-items:center}
+@media(max-width:1050px){
+  .feature-strip,.offers-section,.road-help-section{margin-left:28px;margin-right:28px}
+  .feature-strip{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .offers-section{grid-template-columns:1fr;gap:22px}
+}
+@media(max-width:700px){
+  .quick-services{margin:-5px auto 45px;padding:0 17px;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .quick-services button{min-height:64px;justify-content:flex-start;padding:0 15px;font-size:12px}
+  .quick-services button:last-child{grid-column:span 2}
+  .catalog-toolbar{align-items:stretch}
+  .catalog-toolbar .category-tabs{width:100%;overflow-x:auto;flex-wrap:nowrap;padding-bottom:3px}
+  .catalog-toolbar .category-tabs button{white-space:nowrap}
+  .favorites-filter,.nearby-btn{flex:1}
+  .feature-strip{margin:30px 17px 48px;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .feature-strip>div{min-height:120px;padding:14px}
+  .feature-strip b{font-size:12px}
+  .feature-strip span{font-size:10px}
+  .offers-section{margin:0 17px 42px;padding:24px 18px;gap:20px}
+  .offers-copy h2{font-size:25px}
+  .promo-check-form{padding:16px}
+  .promo-check-form>div{flex-direction:column}
+  .promo-check-form button{min-height:42px;justify-content:center}
+  .road-help-section{margin:0 17px 45px;padding:19px;flex-wrap:wrap;gap:13px}
+  .road-help-section>div:nth-child(2){flex:1 1 calc(100% - 75px)}
+  .road-help-section h2{font-size:18px}
+  .road-help-section>.primary-btn{width:100%;justify-content:center}
+  .drawer-actions{flex-direction:column}
+  .booking-row,.moderation-row{align-items:flex-start;flex-direction:column}
+  .booking-row select{max-width:none;width:100%}
+  .moderation-row>div:last-child{width:100%}
+  .moderation-row>div:last-child button{flex:1;justify-content:center}
+  .simple-modal{padding:23px 18px}
+}
+@media(prefers-reduced-motion:reduce){
+  .quick-services button{transition:none}
+}
