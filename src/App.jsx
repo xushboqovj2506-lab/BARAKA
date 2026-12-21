@@ -227,13 +227,19 @@ function App() {
     if(profile.role==='provider')setProviderPanelOpen(true);
   };
 
-  const useCurrentLocation = (forHelp=false) => {
+  const useCurrentLocation = (purpose='user') => {
     if(!navigator.geolocation){setAppNotice('Brauzeringiz geolokatsiyani qo‘llamaydi.');return;}
     navigator.geolocation.getCurrentPosition(
       position=>{
         const point={lat:position.coords.latitude,lng:position.coords.longitude};
-        if(forHelp)setHelpLocation(point);else setUserLocation(point);
-        setAppNotice(forHelp?'Yordam so‘rovi uchun joylashuv tanlandi.':'Joylashuvingiz olindi. Eng yaqin nuqtalar saralanadi.');
+        if(purpose==='help')setHelpLocation(point);
+        else if(purpose==='service')setServiceCoords(point);
+        else setUserLocation(point);
+        setAppNotice(
+          purpose==='help'?'Yordam so‘rovi uchun joylashuv tanlandi.':
+          purpose==='service'?'Xizmat manzili koordinatalari belgilandi.':
+          'Joylashuvingiz olindi. Eng yaqin nuqtalar saralanadi.'
+        );
       },
       ()=>setAppNotice('Joylashuv olinmadi. Brauzerda ruxsat bering yoki xaritadan tanlang.'),
       {enableHighAccuracy:true,timeout:10000,maximumAge:60000}
@@ -585,7 +591,7 @@ function App() {
         <div className="add-place-fields"><label>Taxminiy navbat (daq.)<input name="queueMinutes" type="number" min="0" max="600" defaultValue={editingListing?.queueMinutes||0}/></label><label>Promo-kod<input name="promoCode" type="text" defaultValue={editingListing?.promoCode||''} placeholder="Masalan, BARAKA10"/></label></div>
         <label>Mahsulot / xizmat fotosurati (ixtiyoriy)<input name="imageUrl" type="url" defaultValue={editingListing?.imageUrl||''} placeholder="https://... rasm havolasi"/></label>
         <label>Aksiya / chegirma tavsifi<input name="promotion" type="text" defaultValue={editingListing?.promotion||''} placeholder="Masalan, 10% chegirma yoki bepul diagnostika"/></label>
-        <MapPicker coords={serviceCoords} onPick={setServiceCoords} onLocate={()=>useCurrentLocation(true)}/>
+        <MapPicker coords={serviceCoords} onPick={setServiceCoords} onLocate={()=>useCurrentLocation('service')}/>
         <label>Qo‘shimcha ma’lumot<textarea name="detail" rows="2" defaultValue={editingListing?.detail||''} maxLength="350" placeholder="Mahsulot tavsifi, shartlar yoki xizmat tafsilotlari..."/></label>
         {serviceMessage&&<div className="add-form-error" role="alert">{serviceMessage}</div>}
         <div className="add-place-notice"><ShieldCheck size={16}/><span>Yangi ma’lumot moderatsiya kutilayotgan yozuv sifatida saqlanadi. Bu hozircha faqat shu brauzerdagi demo katalog.</span></div>
@@ -597,7 +603,7 @@ function App() {
 
     {reportOpen&&selected&&<div className="simple-overlay" onMouseDown={e=>{if(e.target===e.currentTarget)setReportOpen(false);}}><section className="simple-modal"><button className="auth-close" onClick={()=>setReportOpen(false)}><X size={19}/></button><div className="eyebrow">MODERATSIYA</div><h2>Shikoyat yuborish</h2><p>{selected.name} bo‘yicha noto‘g‘ri narx, manzil, mavjudlik yoki boshqa muammoni ko‘rsating.</p><form className="simple-form" onSubmit={submitReport}><label>Shikoyat sababi<select name="reportReason"><option>Narx noto‘g‘ri</option><option>Manzil yoki telefon noto‘g‘ri</option><option>Xizmat / mahsulot mavjud emas</option><option>Firibgarlik yoki shubhali e’lon</option><option>Boshqa muammo</option></select></label><label>Izoh<textarea name="reportNote" rows="3" placeholder="Muammoni qisqacha tushuntiring..."/></label><button className="auth-submit" type="submit"><Send size={16}/> Shikoyatni yuborish</button></form></section></div>}
 
-    {helpOpen&&<div className="simple-overlay" onMouseDown={e=>{if(e.target===e.currentTarget)setHelpOpen(false);}}><section className="simple-modal"><button className="auth-close" onClick={()=>setHelpOpen(false)}><X size={19}/></button><div className="eyebrow">YO‘LDA TEZKOR YORDAM</div><h2>Qanday yordam kerak?</h2><p>So‘rovni to‘ldiring. Hozircha u demo qurilmada qayd etiladi, dispetcherga yuborilmaydi.</p><form className="simple-form" onSubmit={submitHelp}><label>Yordam turi<select name="helpType"><option>Evakuator</option><option>Shina ta’miri / g‘ildirak almashtirish</option><option>Akkumulyator / tok berish</option><option>Mobil usta</option><option>Yoqilg‘i yetkazish</option><option>Boshqa yordam</option></select></label><label>Telefon raqami<input name="helpPhone" type="tel" defaultValue={sessionUser?.phone||''} placeholder="+998 90 123 45 67" required/></label><label>Manzil yoki mo‘ljal<input name="helpAddress" type="text" placeholder="Yo‘l, ko‘cha yoki mo‘ljal"/></label><button type="button" className="nearby-btn location-help-btn" onClick={()=>useCurrentLocation(true)}><LocateFixed size={15}/> Joylashuvni biriktirish</button><label>Izoh<textarea name="helpNote" rows="2" placeholder="Avtomobil modeli va muammo..."/></label><button className="auth-submit" type="submit"><Send size={16}/> Demo so‘rovni qayd etish</button></form></section></div>}
+    {helpOpen&&<div className="simple-overlay" onMouseDown={e=>{if(e.target===e.currentTarget)setHelpOpen(false);}}><section className="simple-modal"><button className="auth-close" onClick={()=>setHelpOpen(false)}><X size={19}/></button><div className="eyebrow">YO‘LDA TEZKOR YORDAM</div><h2>Qanday yordam kerak?</h2><p>So‘rovni to‘ldiring. Hozircha u demo qurilmada qayd etiladi, dispetcherga yuborilmaydi.</p><form className="simple-form" onSubmit={submitHelp}><label>Yordam turi<select name="helpType"><option>Evakuator</option><option>Shina ta’miri / g‘ildirak almashtirish</option><option>Akkumulyator / tok berish</option><option>Mobil usta</option><option>Yoqilg‘i yetkazish</option><option>Boshqa yordam</option></select></label><label>Telefon raqami<input name="helpPhone" type="tel" defaultValue={sessionUser?.phone||''} placeholder="+998 90 123 45 67" required/></label><label>Manzil yoki mo‘ljal<input name="helpAddress" type="text" placeholder="Yo‘l, ko‘cha yoki mo‘ljal"/></label><button type="button" className="nearby-btn location-help-btn" onClick={()=>useCurrentLocation('help')}><LocateFixed size={15}/> Joylashuvni biriktirish</button><label>Izoh<textarea name="helpNote" rows="2" placeholder="Avtomobil modeli va muammo..."/></label><button className="auth-submit" type="submit"><Send size={16}/> Demo so‘rovni qayd etish</button></form></section></div>}
 
     {notificationOpen&&<div className="simple-overlay" onMouseDown={e=>{if(e.target===e.currentTarget)setNotificationOpen(false);}}><section className="simple-modal notification-modal"><button className="auth-close" onClick={()=>setNotificationOpen(false)}><X size={19}/></button><div className="eyebrow">BILDIRISHNOMALAR</div><h2>Yangiliklar va kuzatuvlar</h2><div className="notification-list">{notifications.length===0?<div className="provider-empty compact">Hozircha bildirishnoma yo‘q.</div>:notifications.map(item=><div className={'notification-item '+(item.read?'read':'')} key={item.id}><span><Bell size={15}/></span><div><b>{item.title}</b><p>{item.message}</p><small>{new Date(item.createdAt).toLocaleString('uz-UZ')}</small></div></div>)}</div><button className="cancel-add-btn" onClick={()=>{setNotifications(current=>current.map(item=>({...item,read:true})));setNotificationOpen(false);}}>Barchasini o‘qilgan deb belgilash</button></section></div>}
 
