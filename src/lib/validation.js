@@ -23,10 +23,11 @@ export function sanitizeText(value='',maxLength=500) {
 
 export function isValidPhone(value='') {
   const digits=normalizePhone(value);
-  return digits.length>=9 && digits.length<=15;
+  return digits.length>=9 && digits.length<=15 && /[1-9]/.test(digits);
 }
 
 export function isValidCoordinate(lat,lng) {
+  if(lat===null||lat===undefined||lng===null||lng===undefined||String(lat).trim()===''||String(lng).trim()==='') return false;
   const latitude=Number(lat);
   const longitude=Number(lng);
   return Number.isFinite(latitude) && Number.isFinite(longitude) &&
