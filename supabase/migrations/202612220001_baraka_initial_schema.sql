@@ -594,3 +594,15 @@ drop trigger if exists guard_booking_status_change_trigger on public.bookings;
 create trigger guard_booking_status_change_trigger
 before update on public.bookings
 for each row execute function public.guard_booking_status_change();
+
+
+-- Realtime notification delivery to each authenticated account.
+do $$
+begin
+  alter publication supabase_realtime add table public.notifications;
+exception
+  when duplicate_object then null;
+  when undefined_object then
+    raise notice 'supabase_realtime publication is unavailable; enable Realtime for public.notifications in Supabase Dashboard.';
+end;
+$$;
