@@ -252,7 +252,7 @@ create or replace function public.guard_business_moderation()
 returns trigger
 language plpgsql
 set search_path = public
-as $
+as $$
 begin
   if not public.is_admin() then
     if tg_op = 'INSERT' then
@@ -264,7 +264,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 
 drop trigger if exists guard_business_moderation_trigger on public.businesses;
 create trigger guard_business_moderation_trigger
@@ -553,7 +553,7 @@ create or replace function public.guard_booking_status_change()
 returns trigger
 language plpgsql
 set search_path = public
-as $
+as $$
 begin
   if not public.is_admin() and (
     new.listing_id is distinct from old.listing_id or
@@ -588,7 +588,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 
 drop trigger if exists guard_booking_status_change_trigger on public.bookings;
 create trigger guard_booking_status_change_trigger
