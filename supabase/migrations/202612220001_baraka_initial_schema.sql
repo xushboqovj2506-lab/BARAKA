@@ -677,6 +677,15 @@ begin
       'Buyurtma holati yangilandi',
       coalesce(listing_name,'BARAKA xizmati') || ': ' || status_label
     );
+
+    if auth.uid()=old.customer_id and new.status='cancelled' then
+      insert into public.notifications(user_id,title,body)
+      values (
+        new.provider_id,
+        'Mijoz buyurtmani bekor qildi',
+        coalesce(listing_name,'BARAKA xizmati') || ' bo‘yicha so‘rov bekor qilindi.'
+      );
+    end if;
   end if;
   return new;
 end;
