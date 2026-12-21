@@ -795,13 +795,26 @@ function App() {
     }catch(error){setAppNotice('Biznes holatini o‘zgartirishda xato: '+error.message);}
   };
   const updateBookingStatus = async (id,status) => {
-    const allowed=['new','confirmed','completed','cancelled'];
-    if(!allowed.includes(status)){setAppNotice('Buyurtma holati noto‘g‘ri.');return;}
+    const allowedTransitions={
+      new:['confirmed','cancelled'],
+      confirmed:['completed','cancelled'],
+      completed:[],
+      cancelled:[]
+    };
+    const booking=sessionUser?.role==='provider'
+      ? providerInbox.find(item=>String(item.id)===String(id))
+      : bookings.find(item=>String(item.id)===String(id));
+    if(!booking){setAppNotice('Buyurtma topilmadi.');return;}
+    if(sessionUser?.role==='provider'&&!allowedTransitions[booking.status]?.includes(status)){
+      setAppNotice('Buyurtma holatini bu tartibda o‘zgartirib bo‘lmaydi.');
+      return;
+    }
+    if(sessionUser?.role!=='provider'&&(status!=='cancelled'||!['new','confirmed'].includes(booking.status))){
+      setAppNotice('Mijoz faqat yangi yoki tasdiqlangan buyurtmani bekor qilishi mumkin.');
+      return;
+    }
     try{
       if(isSupabaseConfigured)await updateSupabaseBookingStatus(id,status);
-      const booking=sessionUser?.role==='provider'
-        ? providerInbox.find(item=>String(item.id)===String(id))
-        : bookings.find(item=>String(item.id)===String(id));
       if(sessionUser?.role==='provider'){
         setProviderInbox(current=>current.map(item=>String(item.id)===String(id)?{...item,status}:item));
         if(booking?.customerId){
@@ -1043,7 +1056,7 @@ function App() {
       <div className="provider-section-head"><div><b>Mening filiallarim va katalogim</b><span>Har bir manzilni alohida filial, mahsulot yoki xizmat sifatida kiriting.</span></div><button className="add-place-btn" type="button" onClick={()=>startAddService()}><Plus size={16}/> Yangi yozuv</button></div>
       <div className="provider-list">{myListings.length===0?<div className="provider-empty"><ClipboardList size={28}/><b>Hali yozuv qo‘shilmagan</b><span>Birinchi filial, xizmat yoki mahsulotingizni qo‘shing.</span></div>:myListings.map(item=><div className="provider-listing" key={item.id}><div className={'place-icon '+item.category}>{renderCategoryIcon(item)}</div><div className="provider-listing-info"><b>{item.name}</b><span>{item.type} · {item.branchName||'Filial'} · {item.address}</span><strong>{formatPrice(item.price)} {item.priceUnit}</strong><small>{item.reviewStatus==='approved'?'Tasdiqlangan demo yozuv':item.reviewStatus==='rejected'?'Rad etilgan demo yozuv':'Moderatsiya kutilmoqda'}</small></div><button type="button" className="edit-listing-btn" onClick={()=>startAddService(item)} title="Tahrirlash"><Pencil size={15}/></button><button type="button" className="delete-listing-btn" onClick={()=>deleteListing(item.id)} title="O‘chirish"><Trash2 size={16}/></button></div>)}</div>
       <div className="provider-section-head booking-head"><div><b>Kelgan band qilish so‘rovlari</b><span>Demo so‘rovlar faqat ushbu brauzerda saqlanadi.</span></div></div>
-      <div className="provider-list">{myBookings.length===0?<div className="provider-empty compact">Hozircha so‘rov yo‘q.</div>:myBookings.map(item=><div className="booking-row" key={item.id}><div><b>{item.listingName}</b><span>{item.customerName} · {item.customerPhone}</span><small>{item.requestedTime||'Vaqt belgilanmagan'} · {item.note}</small></div><select value={item.status} onChange={e=>updateBookingStatus(item.id,e.target.value)}><option value="new">Yangi</option><option value="confirmed">Tasdiqlandi</option><option value="completed">Bajarildi</option><option value="cancelled">Bekor qilindi</option></select></div>)}</div>
+      <div className="provider-list">{myBookings.length===0?<div className="provider-empty compact">Hozircha so‘rov yo‘q.</div>:myBookings.map(item=><div className="booking-row" key={item.id}><div><b>{item.listingName}</b><span>{item.customerName} · {item.customerPhone}</span><small>{item.requestedTime||'Vaqt belgilanmagan'} · {item.note}</small></div><select value={item.status} onChange={e=>updateBookingStatus(item.id,e.target.value)}><option value={item.status}>{({new:'Yangi',confirmed:'Tasdiqlandi',completed:'Bajarildi',cancelled:'Bekor qilindi'})[item.status]||item.status}</option>{item.status==='new'&&<><option value="confirmed">Tasdiqlash</option><option value="cancelled">Bekor qilish</option></>}{item.status==='confirmed'&&<><option value="completed">Bajarildi</option><option value="cancelled">Bekor qilish</option></>}</select></div>)}</div>
       <div className="provider-notice"><ShieldCheck size={16}/><span>Bu demo kabinet. Real buyurtma qabul qilish, boshqa qurilmalarda sinxronlash va to‘lovlar uchun server bazasi, autentifikatsiya va bildirishnoma xizmati kerak.</span></div>
       <div className="provider-footer-actions"><button className="cancel-add-btn" type="button" onClick={()=>setProviderPanelOpen(false)}>Kabinetni yopish</button><button className="login-btn signout-btn" type="button" onClick={signOut}><LogOut size={15}/> Chiqish</button></div>
     </section></div>}
