@@ -4,7 +4,7 @@ import L from 'leaflet';
 import { isValidPhone, normalizeSearchQuery, sanitizeText, toE164, validateAuth, validateBooking, validateHelpRequest, validateListing, validateReport, validateReview } from './lib/validation.js';
 import { getUserScope, readScopedStorage, scopedStorageKey, writeScopedStorage } from './lib/userScope.js';
 import { isSupabaseConfigured, supabase } from './lib/supabase.js';
-import { signUpWithPhone, signInWithPhone, verifyPhoneOtp, signOutFromSupabase, loadCurrentProfile, ensureProviderBusiness, fetchPublicListings, fetchProviderListings, fetchPublicReviews, saveProviderListing, deleteProviderListing, createBookingForListing, createReviewForListing, createHelpRequestForUser, createReportForUser, sendUserNotification, fetchUserBookings, updateBookingStatus as updateSupabaseBookingStatus, fetchUserNotifications, fetchFavoritesForUser, saveFavoriteForUser, markNotificationsRead, updateListingModeration, updateReviewModeration } from './lib/supabaseData.js';
+import { signUpWithPhone, signInWithPhone, verifyPhoneOtp, signOutFromSupabase, loadCurrentProfile, ensureProviderBusiness, fetchPublicListings, fetchProviderListings, fetchPublicReviews, saveProviderListing, deleteProviderListing, createBookingForListing, createReviewForListing, createHelpRequestForUser, createReportForUser, sendUserNotification, fetchUserBookings, updateBookingStatus as updateSupabaseBookingStatus, fetchUserNotifications, fetchFavoritesForUser, saveFavoriteForUser, markNotificationsRead, updateListingModeration, updateReviewModeration, fetchAdminListings, fetchAdminReviews, fetchAdminReports, updateReportStatus } from './lib/supabaseData.js';
 import {
   Search, MapPin, Fuel, Wrench, Droplets, SlidersHorizontal, Navigation,
   Clock3, Phone, ArrowUpRight, Menu, X, UserPlus, LogIn, ShieldCheck,
@@ -286,7 +286,7 @@ function App() {
         setFavorites(favoriteIds);
         const mappedBookings=(bookingRows||[]).map(row=>({
           id:row.id,listingId:row.listing_id,listingName:row.listings?.name||'BARAKA xizmati',
-          customerId:row.customer_id,customerName:row.customer?.full_name||'',customerPhone:row.customer?.phone||'',
+          customerId:row.customer_id,customerName:row.customer_name||'',customerPhone:row.customer_phone||'',
           providerId:row.provider_id,requestedTime:row.scheduled_at,note:row.note,status:row.status,createdAt:row.created_at
         }));
         if(sessionUser.role==='provider')setProviderInbox(mappedBookings);else setBookings(mappedBookings);
@@ -546,7 +546,7 @@ function App() {
     const exists=favorites.includes(id);
     const next=exists?favorites.filter(value=>value!==id):[...favorites,id];
     setFavorites(next);
-    if(isSupabaseConfigured&&sessionUser?.id){
+    if(isSupabaseConfigured&&sessionUser?.id&&!item.isDemo){
       try{await saveFavoriteForUser(sessionUser.id,item.id,!exists);}
       catch(error){setAppNotice('Sevimlilar ro‘yxatini saqlashda xato: '+error.message);}
     }
@@ -578,11 +578,10 @@ function App() {
     };
     try{
       if(isSupabaseConfigured){
+        if(selected.isDemo||!selected.ownerId)throw new Error('Demo yozuvga onlayn band qilish mavjud emas. Tasdiqlangan biznes e’lonini tanlang.');
+        if(selected.ownerId===sessionUser.id)throw new Error('O‘z biznesingizga band qilish so‘rovi yubora olmaysiz.');
         const saved=await createBookingForListing({listing:selected,user:sessionUser,scheduledAt:bookingValidation.value,note});
         booking.id=saved.id;
-        if(selected.ownerId){
-          await sendUserNotification({userId:selected.ownerId,title:'Yangi band qilish so‘rovi',message:selected.name+' uchun yangi mijoz so‘rovi keldi.'});
-        }
       }else if(selected.ownerId){
         const owner={id:selected.ownerId};
         const inbox=readPersonalStorage(STORAGE.providerInbox,owner,[]);
@@ -621,7 +620,7 @@ function App() {
       createdAt:new Date().toISOString(),status:'pending'
     };
     try{
-      if(isSupabaseConfigured){
+      if(isSupabaseConfigured&&!selected.isDemo){
         const saved=await createReviewForListing({listing:selected,user:sessionUser,rating:reviewValidation.value.rating,message:reviewValidation.value.message});
         review.id=saved.id;
       }
@@ -730,6 +729,31 @@ function App() {
       setAppNotice('Buyurtma holati yangilandi.');
     }catch(error){setAppNotice('Buyurtma holatini yangilashda xato: '+error.message);}
   };
+
+  useEffect(()=>{
+    if(!isSupabaseConfigured||!adminOpen||sessionUser?.role!=='admin')return;
+    let cancelled=false;
+    const loadModerationQueue=async()=>{
+      try{
+        const [listingRows,reviewRows,reportRows]=await Promise.all([fetchAdminListings(),fetchAdminReviews(),fetchAdminReports()]);
+        if(cancelled)return;
+        setProviderListings(current=>{
+          const existing=new Map(current.map(item=>[String(item.id),item]));
+          for(const row of listingRows||[])existing.set(String(row.id),{
+            id:row.id,name:row.name,type:row.type,category:row.category,address:row.address,
+            phone:row.phone,hours:row.hours,price:row.price,priceUnit:row.price_unit,
+            lat:row.lat,lng:row.lng,detail:row.details,ownerId:row.businesses?.owner_id,
+            providerName:row.businesses?.name,reviewStatus:row.review_status,verified:row.verified,isProviderAdded:true
+          });
+          return [...existing.values()];
+        });
+        setReviews((reviewRows||[]).map(row=>({id:row.id,listingId:row.listing_id,listingName:row.listings?.name||'BARAKA e’loni',customerId:row.customer_id,customerName:'BARAKA foydalanuvchisi',rating:row.rating,message:row.message,status:row.moderation_status,createdAt:row.created_at})));
+        setReports((reportRows||[]).map(row=>({id:row.id,listingId:row.listing_id,listingName:row.listings?.name||'E’lon',reason:row.reason,note:row.details,reporter:'Foydalanuvchi',status:row.status,createdAt:row.created_at})));
+      }catch(error){if(!cancelled)setAppNotice('Moderator navbatini yuklashda xato: '+error.message);}
+    };
+    loadModerationQueue();
+    return()=>{cancelled=true;};
+  },[adminOpen,sessionUser?.id,sessionUser?.role]);
 
   const unreadCount=notifications.filter(item=>!item.read).length;
   const pendingListings=providerListings.filter(item=>item.reviewStatus!=='approved'&&item.reviewStatus!=='rejected');
@@ -953,12 +977,12 @@ function App() {
 
     {helpOpen&&<div className="simple-overlay" onMouseDown={e=>{if(e.target===e.currentTarget)setHelpOpen(false);}}><section className="simple-modal"><button className="auth-close" onClick={()=>setHelpOpen(false)}><X size={19}/></button><div className="eyebrow">YO‘LDA TEZKOR YORDAM</div><h2>Qanday yordam kerak?</h2><p>So‘rovni to‘ldiring. Hozircha u demo qurilmada qayd etiladi, dispetcherga yuborilmaydi.</p><form className="simple-form" onSubmit={submitHelp}><label>Yordam turi<select name="helpType"><option>Evakuator</option><option>Shina ta’miri / g‘ildirak almashtirish</option><option>Akkumulyator / tok berish</option><option>Mobil usta</option><option>Yoqilg‘i yetkazish</option><option>Boshqa yordam</option></select></label><label>Telefon raqami<input name="helpPhone" type="tel" defaultValue={sessionUser?.phone||''} placeholder="+998 90 123 45 67" required/></label><label>Manzil yoki mo‘ljal<input name="helpAddress" type="text" placeholder="Yo‘l, ko‘cha yoki mo‘ljal"/></label><button type="button" className="nearby-btn location-help-btn" onClick={()=>useCurrentLocation('help')}><LocateFixed size={15}/> Joylashuvni biriktirish</button><label>Izoh<textarea name="helpNote" rows="2" placeholder="Avtomobil modeli va muammo..."/></label><button className="auth-submit" type="submit"><Send size={16}/> Demo so‘rovni qayd etish</button></form></section></div>}
 
-    {notificationOpen&&<div className="simple-overlay" onMouseDown={e=>{if(e.target===e.currentTarget)setNotificationOpen(false);}}><section className="simple-modal notification-modal"><button className="auth-close" onClick={()=>setNotificationOpen(false)}><X size={19}/></button><div className="eyebrow">BILDIRISHNOMALAR</div><h2>Yangiliklar va kuzatuvlar</h2><div className="notification-list">{notifications.length===0?<div className="provider-empty compact">Hozircha bildirishnoma yo‘q.</div>:notifications.map(item=><div className={'notification-item '+(item.read?'read':'')} key={item.id}><span><Bell size={15}/></span><div><b>{item.title}</b><p>{item.message}</p><small>{new Date(item.createdAt).toLocaleString('uz-UZ')}</small></div></div>)}</div><button className="cancel-add-btn" onClick={()=>{setNotifications(current=>current.map(item=>({...item,read:true})));setNotificationOpen(false);}}>Barchasini o‘qilgan deb belgilash</button></section></div>}
+    {notificationOpen&&<div className="simple-overlay" onMouseDown={e=>{if(e.target===e.currentTarget)setNotificationOpen(false);}}><section className="simple-modal notification-modal"><button className="auth-close" onClick={()=>setNotificationOpen(false)}><X size={19}/></button><div className="eyebrow">BILDIRISHNOMALAR</div><h2>Yangiliklar va kuzatuvlar</h2><div className="notification-list">{notifications.length===0?<div className="provider-empty compact">Hozircha bildirishnoma yo‘q.</div>:notifications.map(item=><div className={'notification-item '+(item.read?'read':'')} key={item.id}><span><Bell size={15}/></span><div><b>{item.title}</b><p>{item.message}</p><small>{new Date(item.createdAt).toLocaleString('uz-UZ')}</small></div></div>)}</div><button className="cancel-add-btn" onClick={async()=>{if(isSupabaseConfigured&&sessionUser?.id){try{await markNotificationsRead(sessionUser.id);}catch(error){setAppNotice('Bildirishnomalarni yangilashda xato: '+error.message);}}setNotifications(current=>current.map(item=>({...item,read:true})));setNotificationOpen(false);}}>Barchasini o‘qilgan deb belgilash</button></section></div>}
 
     {adminOpen&&sessionUser?.role==='admin'&&<div className="provider-overlay" onMouseDown={e=>{if(e.target===e.currentTarget)setAdminOpen(false);}}><section className="provider-modal admin-modal" role="dialog" aria-modal="true" aria-labelledby="admin-title"><button className="auth-close" onClick={()=>setAdminOpen(false)}><X size={19}/></button><div className="provider-kicker"><ShieldCheck size={16}/> MODERATOR / ADMIN DEMO PANELI</div><h2 id="admin-title">Platforma nazorati</h2><p className="provider-subtitle">Faqat shu brauzerdagi demo yozuvlar. Bu panel haqiqiy server huquqlari bilan himoyalanmagan.</p><div className="provider-stats"><div><b>{pendingListings.length}</b><span>Yangi biznes yozuvi</span></div><div><b>{pendingReviews.length}</b><span>Tekshirilmagan fikr</span></div><div><b>{bookings.length}</b><span>Band qilish so‘rovi</span></div></div>
       <div className="provider-section-head"><div><b>Biznes va mahsulotlar moderatsiyasi</b><span>Yozuvni tasdiqlang yoki rad eting.</span></div></div><div className="provider-list">{providerListings.length===0?<div className="provider-empty compact">Yangi yozuvlar yo‘q.</div>:providerListings.map(item=><div className="moderation-row" key={item.id}><div><b>{item.name}</b><span>{item.type} · {item.providerName} · {item.address}</span><small>{statusLabel(item.reviewStatus)}</small></div><div><button className="moderate-approve" onClick={()=>moderateListing(item.id,true)}><Check size={14}/> Tasdiqlash</button><button className="moderate-reject" onClick={()=>moderateListing(item.id,false)}><CircleX size={14}/> Rad etish</button></div></div>)}</div>
       <div className="provider-section-head booking-head"><div><b>Mijoz fikrlari</b><span>Tasdiqlangan fikrlar reytingda hisoblanadi.</span></div></div><div className="provider-list">{reviews.length===0?<div className="provider-empty compact">Fikrlar yo‘q.</div>:reviews.map(item=><div className="moderation-row" key={item.id}><div><b>{item.listingName} · {item.rating}/5</b><span>{item.customerName}: {item.message||'Izohsiz'}</span><small>{item.status}</small></div><div><button className="moderate-approve" onClick={()=>moderateReview(item.id,true)}><Check size={14}/> Tasdiqlash</button><button className="moderate-reject" onClick={()=>moderateReview(item.id,false)}><CircleX size={14}/> Rad etish</button></div></div>)}</div>
-      <div className="provider-section-head booking-head"><div><b>Yo‘l-yordam murojaatlari</b><span>Demo so‘rovlar ro‘yxati.</span></div></div><div className="provider-list">{helpRequests.length===0?<div className="provider-empty compact">Murojaat yo‘q.</div>:helpRequests.map(item=><div className="booking-row" key={item.id}><div><b>{item.type}</b><span>{item.phone} · {item.address||'Manzil kiritilmagan'}</span><small>{item.note}</small></div><small>Demo</small></div>)}</div><div className="provider-section-head booking-head"><div><b>Foydalanuvchi shikoyatlari</b><span>Shubhali yoki xato ma’lumotlarni ko‘rib chiqing.</span></div></div><div className="provider-list">{reports.length===0?<div className="provider-empty compact">Shikoyatlar yo‘q.</div>:reports.map(item=><div className="moderation-row" key={item.id}><div><b>{item.listingName} · {item.reason}</b><span>{item.note||"Qo‘shimcha izoh yo‘q"} · {item.reporter}</span><small>{item.status}</small></div><div><button className="moderate-approve" onClick={()=>setReports(current=>current.map(report=>report.id===item.id?{...report,status:"reviewed"}:report))}><Check size={14}/> Ko‘rib chiqildi</button><button className="moderate-reject" onClick={()=>setReports(current=>current.filter(report=>report.id!==item.id))}><Trash2 size={14}/> Yopish</button></div></div>)}</div><div className="provider-notice"><AlertTriangle size={16}/><span>Bu sahifadagi tasdiqlash holati faqat demo brauzerda ishlaydi. Haqiqiy admin panel uchun serverdagi rol, audit tarixi va ruxsat nazorati shart.</span></div></section></div>}
+      <div className="provider-section-head booking-head"><div><b>Yo‘l-yordam murojaatlari</b><span>Demo so‘rovlar ro‘yxati.</span></div></div><div className="provider-list">{helpRequests.length===0?<div className="provider-empty compact">Murojaat yo‘q.</div>:helpRequests.map(item=><div className="booking-row" key={item.id}><div><b>{item.type}</b><span>{item.phone} · {item.address||'Manzil kiritilmagan'}</span><small>{item.note}</small></div><small>Demo</small></div>)}</div><div className="provider-section-head booking-head"><div><b>Foydalanuvchi shikoyatlari</b><span>Shubhali yoki xato ma’lumotlarni ko‘rib chiqing.</span></div></div><div className="provider-list">{reports.length===0?<div className="provider-empty compact">Shikoyatlar yo‘q.</div>:reports.map(item=><div className="moderation-row" key={item.id}><div><b>{item.listingName} · {item.reason}</b><span>{item.note||"Qo‘shimcha izoh yo‘q"} · {item.reporter}</span><small>{item.status}</small></div><div><button className="moderate-approve" onClick={()=>setReports(current=>current.map(report=>report.id===item.id?{...report,status:"reviewed"}:report))}><Check size={14}/> Ko‘rib chiqildi</button><button className="moderate-reject" onClick={async()=>{try{if(isSupabaseConfigured)await updateReportStatus(item.id,'dismissed');setReports(current=>current.filter(report=>report.id!==item.id));}catch(error){setAppNotice('Shikoyatni yopishda xato: '+error.message);}}}><Trash2 size={14}/> Yopish</button></div></div>)}</div><div className="provider-notice"><AlertTriangle size={16}/><span>Bu sahifadagi tasdiqlash holati faqat demo brauzerda ishlaydi. Haqiqiy admin panel uchun serverdagi rol, audit tarixi va ruxsat nazorati shart.</span></div></section></div>}
   </div>;
 }
 export default App;
