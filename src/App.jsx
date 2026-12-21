@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, useMapEvents, useMap } from 'react-leaflet';
 import L from 'leaflet';
+import { isValidPhone, normalizeSearchQuery, sanitizeText, toE164, validateAuth, validateBooking, validateHelpRequest, validateListing, validateReport, validateReview } from './lib/validation.js';
+import { getUserScope, readScopedStorage, scopedStorageKey, writeScopedStorage } from './lib/userScope.js';
+import { isSupabaseConfigured, supabase } from './lib/supabase.js';
+import { signUpWithPhone, signInWithPhone, verifyPhoneOtp, signOutFromSupabase, loadCurrentProfile, ensureProviderBusiness, fetchPublicListings, fetchProviderListings, fetchPublicReviews, saveProviderListing, deleteProviderListing, createBookingForListing, createReviewForListing, createHelpRequestForUser, createReportForUser, sendUserNotification, fetchUserBookings, updateBookingStatus as updateSupabaseBookingStatus, fetchUserNotifications, fetchFavoritesForUser, saveFavoriteForUser, markNotificationsRead, updateListingModeration, updateReviewModeration } from './lib/supabaseData.js';
 import {
   Search, MapPin, Fuel, Wrench, Droplets, SlidersHorizontal, Navigation,
   Clock3, Phone, ArrowUpRight, Menu, X, UserPlus, LogIn, ShieldCheck,
@@ -21,7 +25,8 @@ const STORAGE = {
   bookings: 'baraka.bookings.v1',
   reviews: 'baraka.reviews.v1',
   helpRequests: 'baraka.helpRequests.v1',
-  reports: 'baraka.reports.v1'
+  reports: 'baraka.reports.v1',
+  providerInbox: 'baraka.provider.inbox.v1'
 };
 
 const demoPlaces = [
@@ -45,6 +50,14 @@ function readStorage(key, fallback) {
   } catch { return fallback; }
 }
 function normalizePhone(value='') { return String(value).replace(/\D/g, ''); }
+function readPersonalStorage(key,user,fallback=[]) {
+  if(typeof window==='undefined') return fallback;
+  return readScopedStorage(window.localStorage,key,user,fallback);
+}
+function savePersonalStorage(key,userOrScope,value) {
+  if(typeof window==='undefined') return false;
+  return writeScopedStorage(window.localStorage,key,userOrScope,value);
+}
 function haversine(a,b) {
   if (!a || !b) return Infinity;
   const rad = value => value * Math.PI / 180;
@@ -109,19 +122,23 @@ function App() {
   const [favoritesOnly,setFavoritesOnly] = useState(false);
   const [userLocation,setUserLocation] = useState(null);
   const [accounts,setAccounts] = useState(() => readStorage(STORAGE.accounts, []));
-  const [sessionUser,setSessionUser] = useState(() => readStorage(STORAGE.session, null));
-  const [providerListings,setProviderListings] = useState(() => readStorage(STORAGE.providerListings, []));
+  const [sessionUser,setSessionUser] = useState(() => isSupabaseConfigured ? null : readStorage(STORAGE.session, null));
+  const [userDataScope,setUserDataScope] = useState(() => getUserScope(isSupabaseConfigured ? null : readStorage(STORAGE.session,null)));
+  const [providerListings,setProviderListings] = useState(() => isSupabaseConfigured ? [] : readStorage(STORAGE.providerListings, []));
   const [legacyPlaces,setLegacyPlaces] = useState(() => readStorage(STORAGE.legacyPlaces, []));
-  const [favorites,setFavorites] = useState(() => readStorage(STORAGE.favorites, []));
-  const [notifications,setNotifications] = useState(() => readStorage(STORAGE.notifications, []));
-  const [bookings,setBookings] = useState(() => readStorage(STORAGE.bookings, []));
+  const [favorites,setFavorites] = useState(() => readPersonalStorage(STORAGE.favorites, isSupabaseConfigured ? null : readStorage(STORAGE.session,null), []));
+  const [notifications,setNotifications] = useState(() => readPersonalStorage(STORAGE.notifications, isSupabaseConfigured ? null : readStorage(STORAGE.session,null), []));
+  const [bookings,setBookings] = useState(() => readPersonalStorage(STORAGE.bookings, isSupabaseConfigured ? null : readStorage(STORAGE.session,null), []));
+  const [providerInbox,setProviderInbox] = useState(() => readPersonalStorage(STORAGE.providerInbox, isSupabaseConfigured ? null : readStorage(STORAGE.session,null), []));
   const [reviews,setReviews] = useState(() => readStorage(STORAGE.reviews, []));
-  const [helpRequests,setHelpRequests] = useState(() => readStorage(STORAGE.helpRequests, []));
-  const [reports,setReports] = useState(() => readStorage(STORAGE.reports, []));
+  const [helpRequests,setHelpRequests] = useState(() => readPersonalStorage(STORAGE.helpRequests, isSupabaseConfigured ? null : readStorage(STORAGE.session,null), []));
+  const [reports,setReports] = useState(() => readPersonalStorage(STORAGE.reports, isSupabaseConfigured ? null : readStorage(STORAGE.session,null), []));
   const [authOpen,setAuthOpen] = useState(false);
   const [authMode,setAuthMode] = useState('register');
   const [registrationRole,setRegistrationRole] = useState('consumer');
   const [authMessage,setAuthMessage] = useState('');
+  const [pendingOtpPhone,setPendingOtpPhone] = useState('');
+  const [authBusy,setAuthBusy] = useState(false);
   const [appNotice,setAppNotice] = useState('');
   const [providerPanelOpen,setProviderPanelOpen] = useState(false);
   const [serviceFormOpen,setServiceFormOpen] = useState(false);
@@ -143,16 +160,32 @@ function App() {
   const persist = (key,value) => {
     try { window.localStorage.setItem(key,JSON.stringify(value)); } catch {}
   };
-  useEffect(()=>persist(STORAGE.accounts,accounts),[accounts]);
-  useEffect(()=>persist(STORAGE.session,sessionUser),[sessionUser]);
-  useEffect(()=>persist(STORAGE.providerListings,providerListings),[providerListings]);
+  useEffect(()=>{if(!isSupabaseConfigured)persist(STORAGE.accounts,accounts);},[accounts]);
+  useEffect(()=>{if(!isSupabaseConfigured)persist(STORAGE.session,sessionUser);},[sessionUser]);
+  useEffect(()=>{if(!isSupabaseConfigured)persist(STORAGE.providerListings,providerListings);},[providerListings]);
   useEffect(()=>persist(STORAGE.legacyPlaces,legacyPlaces),[legacyPlaces]);
-  useEffect(()=>persist(STORAGE.favorites,favorites),[favorites]);
-  useEffect(()=>persist(STORAGE.notifications,notifications),[notifications]);
-  useEffect(()=>persist(STORAGE.bookings,bookings),[bookings]);
-  useEffect(()=>persist(STORAGE.reviews,reviews),[reviews]);
-  useEffect(()=>persist(STORAGE.helpRequests,helpRequests),[helpRequests]);
-  useEffect(()=>persist(STORAGE.reports,reports),[reports]);
+  useEffect(()=>{if(!isSupabaseConfigured)persist(STORAGE.reviews,reviews);},[reviews]);
+  const activeDataScope=getUserScope(sessionUser);
+  useEffect(()=>{
+    if(userDataScope!==activeDataScope || isSupabaseConfigured) return;
+    savePersonalStorage(STORAGE.favorites,userDataScope,favorites);
+    savePersonalStorage(STORAGE.notifications,userDataScope,notifications);
+    savePersonalStorage(STORAGE.bookings,userDataScope,bookings);
+    savePersonalStorage(STORAGE.providerInbox,userDataScope,providerInbox);
+    savePersonalStorage(STORAGE.helpRequests,userDataScope,helpRequests);
+    savePersonalStorage(STORAGE.reports,userDataScope,reports);
+  },[favorites,notifications,bookings,providerInbox,helpRequests,reports,userDataScope,activeDataScope]);
+  useEffect(()=>{
+    const nextScope=getUserScope(sessionUser);
+    if(nextScope===userDataScope) return;
+    setFavorites(readPersonalStorage(STORAGE.favorites,sessionUser,[]));
+    setNotifications(readPersonalStorage(STORAGE.notifications,sessionUser,[]));
+    setBookings(readPersonalStorage(STORAGE.bookings,sessionUser,[]));
+    setProviderInbox(readPersonalStorage(STORAGE.providerInbox,sessionUser,[]));
+    setHelpRequests(readPersonalStorage(STORAGE.helpRequests,sessionUser,[]));
+    setReports(readPersonalStorage(STORAGE.reports,sessionUser,[]));
+    setUserDataScope(nextScope);
+  },[sessionUser?.id,userDataScope]);
 
   const allPlaces = useMemo(()=>[...demoPlaces,...legacyPlaces,...providerListings],[legacyPlaces,providerListings]);
   const filtered = useMemo(()=>{
@@ -172,8 +205,8 @@ function App() {
     ? providerListings.filter(item=>normalizePhone(item.ownerPhone)===normalizePhone(sessionUser.phone))
     : [],[providerListings,sessionUser]);
   const myBookings = useMemo(()=>sessionUser?.role==='provider'
-    ? bookings.filter(item=>myListings.some(listing=>String(listing.id)===String(item.listingId)))
-    : [],[bookings,myListings]);
+    ? providerInbox.filter(item=>myListings.some(listing=>String(listing.id)===String(item.listingId)))
+    : [],[providerInbox,myListings]);
   const myReviews = useMemo(()=>sessionUser?.role==='provider'
     ? reviews.filter(item=>myListings.some(listing=>String(listing.id)===String(item.listingId)))
     : [],[reviews,myListings]);
