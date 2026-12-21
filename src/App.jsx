@@ -81,6 +81,7 @@ function App() {
 
   const [authOpen,setAuthOpen] = useState(false);
   const [authMode,setAuthMode] = useState('register');
+  const [registrationRole,setRegistrationRole] = useState('consumer');
   const [authMessage,setAuthMessage] = useState('');
   const [appNotice,setAppNotice] = useState('');
 
@@ -126,6 +127,7 @@ function App() {
 
   const openAuth = (mode='register') => {
     setAuthMode(mode);
+    setRegistrationRole('consumer');
     setAuthMessage('');
     setAuthOpen(true);
     setMenuOpen(false);
@@ -450,14 +452,16 @@ function App() {
         <form className="auth-form" onSubmit={handleAuthSubmit}>
           {authMode==='register'&&<>
             <label>Foydalanuvchi turi
-              <select name="role" className="role-select" defaultValue="consumer">
+              <select name="role" className="role-select" value={registrationRole} onChange={event=>setRegistrationRole(event.target.value)}>
                 <option value="consumer">Xizmat iste’molchisi</option>
                 <option value="provider">Xizmat taqdim etuvchi</option>
               </select>
             </label>
             <label>Ism va familiya<input name="fullName" type="text" placeholder="Masalan, Ali Valiyev" autoComplete="name" required/></label>
-            <label className="provider-only-field">Tashkilot yoki shoxobcha nomi<input name="businessName" type="text" placeholder="Masalan, Termiz Avto Servis"/></label>
-            <label className="provider-only-field">Tashkilotning asosiy manzili<input name="businessAddress" type="text" placeholder="Termiz shahri, ko‘cha, mo‘ljal"/></label>
+            {registrationRole==='provider'&&<>
+              <label>Tashkilot yoki shoxobcha nomi<input name="businessName" type="text" placeholder="Masalan, Termiz Avto Servis" required/></label>
+              <label>Tashkilotning asosiy manzili<input name="businessAddress" type="text" placeholder="Termiz shahri, ko‘cha, mo‘ljal" required/></label>
+            </>}
           </>}
           <label>Telefon raqami<input name="phone" type="tel" placeholder="+998 90 123 45 67" autoComplete="tel" pattern="[+0-9 ()-]{9,20}" required/></label>
           <label>Parol<input name="password" type="password" placeholder="Kamida 8 ta belgi" autoComplete={authMode==='register'?'new-password':'current-password'} minLength={8} required/></label>
