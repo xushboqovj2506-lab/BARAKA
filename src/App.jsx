@@ -166,7 +166,9 @@ function App() {
   const myReviews = useMemo(()=>sessionUser?.role==='provider'
     ? reviews.filter(item=>myListings.some(listing=>String(listing.id)===String(item.listingId)))
     : [],[reviews,myListings]);
-  const loyaltyPoints = bookings.filter(item=>!sessionUser||normalizePhone(item.customerPhone)===normalizePhone(sessionUser.phone)).length*10;
+  const loyaltyPoints = sessionUser
+    ? bookings.filter(item=>normalizePhone(item.customerPhone)===normalizePhone(sessionUser.phone)&&item.status==='completed').length*10
+    : 0;
   const categories = [
     {id:'all',label:'Barchasi',icon:SlidersHorizontal},
     {id:'fuel',label:'AYOQSH',icon:Fuel},
