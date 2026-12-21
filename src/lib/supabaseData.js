@@ -381,3 +381,24 @@ export async function updateReportStatus(id,status) {
   const client=requireSupabase();
   return throwIfError(await client.from('reports').update({status}).eq('id',id).select('*').single());
 }
+
+
+export async function fetchAdminBusinesses() {
+  const client=requireSupabase();
+  return throwIfError(await client
+    .from('businesses')
+    .select('id,owner_id,name,address,phone,status,created_at')
+    .neq('status','approved')
+    .order('created_at',{ascending:false})
+    .limit(300));
+}
+
+export async function updateBusinessModeration(id,approved) {
+  const client=requireSupabase();
+  return throwIfError(await client
+    .from('businesses')
+    .update({status:approved?'approved':'rejected'})
+    .eq('id',id)
+    .select('id,status')
+    .single());
+}
