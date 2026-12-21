@@ -278,3 +278,67 @@ export async function uploadListingImage(file,userId) {
   const {data}=client.storage.from('listing-images').getPublicUrl(path);
   return data.publicUrl;
 }
+
+
+export async function fetchProviderListings(userId) {
+  const client=requireSupabase();
+  const rows=throwIfError(await client
+    .from('listings')
+    .select('*, businesses!inner(id,owner_id,name,status), branches(name)')
+    .eq('businesses.owner_id',userId)
+    .order('updated_at',{ascending:false})
+    .limit(500));
+  return (rows||[]).map(row=>({
+    id:row.id,name:row.name,type:row.type,category:row.category,address:row.address,
+    phone:row.phone,hours:row.hours,price:row.price,priceUnit:row.price_unit,
+    lat:row.lat,lng:row.lng,detail:row.details,imageUrl:row.image_url,
+    fuel:row.fuel_type,availability:row.availability,stockStatus:row.stock_status,
+    productGroup:row.product_group,productBrand:row.product_brand,
+    productCompatibility:row.product_compatibility,productCode:row.product_code,
+    promotion:row.promotion,promoCode:row.promo_code,queueMinutes:row.queue_minutes,
+    providerName:row.businesses?.name,ownerId:row.businesses?.owner_id,
+    businessId:row.business_id,branchName:row.branches?.name,
+    reviewStatus:row.review_status,verified:row.verified,isProviderAdded:true
+  }));
+}
+
+export async function fetchPublicReviews(listingIds=[]) {
+  const client=requireSupabase();
+  if(!listingIds.length) return [];
+  return throwIfError(await client
+    .from('reviews')
+    .select('id,listing_id,customer_id,rating,message,created_at,profiles:customer_id(full_name)')
+    .in('listing_id',listingIds)
+    .eq('moderation_status','approved')
+    .order('created_at',{ascending:false})
+    .limit(1000));
+}
+
+export async function fetchFavoritesForUser(userId) {
+  const client=requireSupabase();
+  const rows=throwIfError(await client.from('favorites').select('listing_id').eq('user_id',userId));
+  return (rows||[]).map(row=>String(row.listing_id));
+}
+
+export async function saveFavoriteForUser(userId,listingId,enabled) {
+  const client=requireSupabase();
+  if(enabled) {
+    return throwIfError(await client.from('favorites').upsert({user_id:userId,listing_id:listingId},{onConflict:'user_id,listing_id'}));
+  }
+  return throwIfError(await client.from('favorites').delete().eq('user_id',userId).eq('listing_id',listingId));
+}
+
+export async function markNotificationsRead(userId) {
+  const client=requireSupabase();
+  return throwIfError(await client.from('notifications').update({read_at:new Date().toISOString()}).eq('user_id',userId).is('read_at',null));
+}
+
+export async function updateListingModeration(id,approved) {
+  const client=requireSupabase();
+  return throwIfError(await client.from('listings').update({review_status:approved?'approved':'rejected',verified:approved}).eq('id',id).select('*').single());
+}
+
+export async function updateReviewModeration(id,approved) {
+  const client=requireSupabase();
+  return throwIfError(await client.from('reviews').update({moderation_status:approved?'approved':'rejected'}).eq('id',id).select('*').single());
+}
