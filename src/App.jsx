@@ -285,7 +285,8 @@ function App() {
           fetchUserNotifications(sessionUser.id)
         ]);
         if(cancelled)return;
-        setFavorites(favoriteIds);
+        const localDemoFavorites=readPersonalStorage(STORAGE.favorites,sessionUser,[]).filter(id=>demoPlaces.some(item=>String(item.id)===String(id)));
+        setFavorites([...new Set([...favoriteIds,...localDemoFavorites])]);
         const mappedBookings=(bookingRows||[]).map(row=>({
           id:row.id,listingId:row.listing_id,listingName:row.listings?.name||'BARAKA xizmati',
           customerId:row.customer_id,customerName:row.customer_name||'',customerPhone:row.customer_phone||'',
@@ -559,6 +560,9 @@ function App() {
     if(isSupabaseConfigured&&sessionUser?.id&&!item.isDemo){
       try{await saveFavoriteForUser(sessionUser.id,item.id,!exists);}
       catch(error){setAppNotice('Sevimlilar ro‘yxatini saqlashda xato: '+error.message);}
+    }else if(isSupabaseConfigured&&sessionUser?.id){
+      const localDemoFavorites=next.filter(favoriteId=>demoPlaces.some(row=>String(row.id)===String(favoriteId)));
+      savePersonalStorage(STORAGE.favorites,sessionUser,localDemoFavorites);
     }
     addNotification(exists?'Sevimlilardan olib tashlandi':'Sevimlilarga qo‘shildi',item.name+(exists?' ro‘yxatdan olib tashlandi.':' kuzatuv ro‘yxatiga qo‘shildi.'));
   };
