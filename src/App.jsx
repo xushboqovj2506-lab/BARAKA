@@ -292,7 +292,7 @@ function App() {
           fetchUserNotifications(sessionUser.id)
         ]);
         if(cancelled)return;
-        const localDemoFavorites=readPersonalStorage(STORAGE.favorites,sessionUser,[]).filter(id=>demoPlaces.some(item=>String(item.id)===String(id)));
+        const localDemoFavorites=readPersonalStorage(STORAGE.favorites,sessionUser,[]).filter(id=>!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(id)));
         setFavorites([...new Set([...favoriteIds,...localDemoFavorites])]);
         const mappedBookings=(bookingRows||[]).map(row=>({
           id:row.id,listingId:row.listing_id,listingName:row.listings?.name||'BARAKA xizmati',
@@ -600,12 +600,13 @@ function App() {
     const exists=favorites.includes(id);
     const next=exists?favorites.filter(value=>value!==id):[...favorites,id];
     setFavorites(next);
-    if(isSupabaseConfigured&&sessionUser?.id&&!item.isDemo){
+    const isRemoteListing=item.isProviderAdded && !item.isDemo && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
+    if(isSupabaseConfigured&&sessionUser?.id&&isRemoteListing){
       try{await saveFavoriteForUser(sessionUser.id,item.id,!exists);}
       catch(error){setAppNotice('Sevimlilar ro‘yxatini saqlashda xato: '+error.message);}
     }else if(isSupabaseConfigured&&sessionUser?.id){
-      const localDemoFavorites=next.filter(favoriteId=>demoPlaces.some(row=>String(row.id)===String(favoriteId)));
-      savePersonalStorage(STORAGE.favorites,sessionUser,localDemoFavorites);
+      const localFavorites=next.filter(favoriteId=>!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(favoriteId)));
+      savePersonalStorage(STORAGE.favorites,sessionUser,localFavorites);
     }
     addNotification(exists?'Sevimlilardan olib tashlandi':'Sevimlilarga qo‘shildi',item.name+(exists?' ro‘yxatdan olib tashlandi.':' kuzatuv ro‘yxatiga qo‘shildi.'));
   };
