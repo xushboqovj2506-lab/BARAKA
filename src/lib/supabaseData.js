@@ -402,3 +402,23 @@ export async function updateBusinessModeration(id,approved) {
     .select('id,status')
     .single());
 }
+
+
+export async function fetchAdminHelpRequests() {
+  const client=requireSupabase();
+  return throwIfError(await client
+    .from('help_requests')
+    .select('id,customer_id,phone,help_type,address,note,lat,lng,status,created_at')
+    .order('created_at',{ascending:false})
+    .limit(500));
+}
+
+export async function updateHelpRequestStatus(id,status) {
+  const client=requireSupabase();
+  return throwIfError(await client
+    .from('help_requests')
+    .update({status})
+    .eq('id',id)
+    .select('*')
+    .single());
+}
