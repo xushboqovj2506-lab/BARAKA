@@ -39,9 +39,12 @@ describe('business listing validation', () => {
     expect(validateListing({...valid,price:0}).valid).toBe(false);
     expect(validateListing({...valid,lat:120}).valid).toBe(false);
   });
-  it('requires secure https image URLs', () => {
+  it('requires secure https image URLs and accepts only known fuel types', () => {
     expect(validateListing({...valid,imageUrl:'http://example.com/image.jpg'}).valid).toBe(false);
     expect(validateListing({...valid,imageUrl:'https://example.com/image.jpg'}).valid).toBe(true);
+    const fuel={...valid,category:'fuel',name:'AI-92',priceUnit:'so‘m/litr',fuel:'AI-92',availability:'available'};
+    expect(validateListing(fuel).valid).toBe(true);
+    expect(validateListing({...fuel,fuel:'Unknown'}).valid).toBe(false);
   });
 });
 
@@ -60,6 +63,7 @@ describe('booking, review, roadside and report validation', () => {
     expect(validateHelpRequest({type:'Evakuator',phone:'+998901234567',address:'Termiz'}).valid).toBe(true);
     expect(validateHelpRequest({type:'Evakuator',phone:'123',address:''}).valid).toBe(false);
     expect(validateHelpRequest({type:'Evakuator',phone:'+998901234567',lat:37.22,lng:67.28}).valid).toBe(true);
+    expect(validateHelpRequest({type:'Evakuator',phone:'+998901234567',address:'Termiz',lat:37.22}).valid).toBe(false);
   });
   it('requires a report reason', () => {
     expect(validateReport('Narx noto‘g‘ri','Narx mos emas').valid).toBe(true);
