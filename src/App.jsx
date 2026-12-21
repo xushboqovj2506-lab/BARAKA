@@ -54,8 +54,16 @@ function haversine(a,b) {
 }
 function formatPrice(value) { return Number(value).toLocaleString('uz-UZ'); }
 function averageRating(reviews, id) {
-  const matching = reviews.filter(item => String(item.listingId)===String(id));
-  return matching.length ? matching.reduce((sum,item)=>sum+Number(item.rating),0)/matching.length : 0;
+  const matching = reviews.filter(item =>
+    String(item.listingId)===String(id) &&
+    item.status==='approved' &&
+    Number.isFinite(Number(item.rating)) &&
+    Number(item.rating)>=1 &&
+    Number(item.rating)<=5
+  );
+  return matching.length
+    ? matching.reduce((sum,item)=>sum+Number(item.rating),0)/matching.length
+    : 0;
 }
 function MapClickPicker({ onPick }) {
   useMapEvents({ click(event) { onPick({ lat:event.latlng.lat, lng:event.latlng.lng }); } });
@@ -427,7 +435,7 @@ function App() {
           <div className="place-list">
             {filtered.map((p,index)=>{
               const rating=averageRating(reviews,p.id);
-              const reviewCount=reviews.filter(item=>String(item.listingId)===String(p.id)&&item.status!=='rejected').length;
+              const reviewCount=reviews.filter(item=>String(item.listingId)===String(p.id)&&item.status==='approved'&&Number.isFinite(Number(item.rating))&&Number(item.rating)>=1&&Number(item.rating)<=5).length;
               return <article style={{'--item-index':index}} className={'place-card '+(selected?.id===p.id?'chosen':'')} key={p.id} onClick={()=>setSelected(p)}>
                 <div className={'place-icon '+p.category}>{p.imageUrl?<img className="listing-photo" src={p.imageUrl} alt={p.name}/>:renderCategoryIcon(p)}</div>
                 <div className="place-info">
@@ -482,7 +490,7 @@ function App() {
       <section id="about" className="about-strip"><div><div className="eyebrow">BARAKA HAQIDA</div><h2>Haydovchi va avtomobil biznesi<br/>uchun bitta platforma.</h2></div><p>BARAKA — Termiz haydovchilariga yoqilg‘i, servis, yuvish, ehtiyot qismlar va favqulodda yo‘l yordamini topish, bizneslarga esa o‘z xizmatlari va mahsulotlarini namoyish etish imkonini beruvchi raqamli platforma.</p></section>
     </main>
 
-    <footer><a className="brand" href="#"><span className="brand-mark">B</span><span>BARAKA<small>TERMIZ AVTO XIZMATLARI</small></span></a><span>© 2026 BARAKA. Dastlabki demo versiya.</span><button className="footer-auth" type="button" onClick={()=>setAdminOpen(true)}>Moderator paneli <ShieldCheck size={14}/></button><span className="footer-note">Demo yozuvlar real narx yoki tasdiqlangan biznes deb qabul qilinmasin.</span></footer>
+    <footer><a className="brand" href="#"><span className="brand-mark">B</span><span>BARAKA<small>TERMIZ AVTO XIZMATLARI</small></span></a><span>© 2026 BARAKA. Dastlabki demo versiya.</span>{sessionUser?.role==='admin'&&<button className="footer-auth" type="button" onClick={()=>setAdminOpen(true)}>Moderator paneli <ShieldCheck size={14}/></button>}<span className="footer-note">Demo yozuvlar real narx yoki tasdiqlangan biznes deb qabul qilinmasin.</span></footer>
 
     {selected&&<div className="detail-drawer">
       <button className="drawer-close" onClick={()=>{setSelected(null);setReviewMessage('');}} aria-label="Yopish"><X/></button>
@@ -573,7 +581,7 @@ function App() {
 
     {notificationOpen&&<div className="simple-overlay" onMouseDown={e=>{if(e.target===e.currentTarget)setNotificationOpen(false);}}><section className="simple-modal notification-modal"><button className="auth-close" onClick={()=>setNotificationOpen(false)}><X size={19}/></button><div className="eyebrow">BILDIRISHNOMALAR</div><h2>Yangiliklar va kuzatuvlar</h2><div className="notification-list">{notifications.length===0?<div className="provider-empty compact">Hozircha bildirishnoma yo‘q.</div>:notifications.map(item=><div className={'notification-item '+(item.read?'read':'')} key={item.id}><span><Bell size={15}/></span><div><b>{item.title}</b><p>{item.message}</p><small>{new Date(item.createdAt).toLocaleString('uz-UZ')}</small></div></div>)}</div><button className="cancel-add-btn" onClick={()=>{setNotifications(current=>current.map(item=>({...item,read:true})));setNotificationOpen(false);}}>Barchasini o‘qilgan deb belgilash</button></section></div>}
 
-    {adminOpen&&<div className="provider-overlay" onMouseDown={e=>{if(e.target===e.currentTarget)setAdminOpen(false);}}><section className="provider-modal admin-modal" role="dialog" aria-modal="true" aria-labelledby="admin-title"><button className="auth-close" onClick={()=>setAdminOpen(false)}><X size={19}/></button><div className="provider-kicker"><ShieldCheck size={16}/> MODERATOR / ADMIN DEMO PANELI</div><h2 id="admin-title">Platforma nazorati</h2><p className="provider-subtitle">Faqat shu brauzerdagi demo yozuvlar. Bu panel haqiqiy server huquqlari bilan himoyalanmagan.</p><div className="provider-stats"><div><b>{pendingListings.length}</b><span>Yangi biznes yozuvi</span></div><div><b>{pendingReviews.length}</b><span>Tekshirilmagan fikr</span></div><div><b>{bookings.length}</b><span>Band qilish so‘rovi</span></div></div>
+    {adminOpen&&sessionUser?.role==='admin'&&<div className="provider-overlay" onMouseDown={e=>{if(e.target===e.currentTarget)setAdminOpen(false);}}><section className="provider-modal admin-modal" role="dialog" aria-modal="true" aria-labelledby="admin-title"><button className="auth-close" onClick={()=>setAdminOpen(false)}><X size={19}/></button><div className="provider-kicker"><ShieldCheck size={16}/> MODERATOR / ADMIN DEMO PANELI</div><h2 id="admin-title">Platforma nazorati</h2><p className="provider-subtitle">Faqat shu brauzerdagi demo yozuvlar. Bu panel haqiqiy server huquqlari bilan himoyalanmagan.</p><div className="provider-stats"><div><b>{pendingListings.length}</b><span>Yangi biznes yozuvi</span></div><div><b>{pendingReviews.length}</b><span>Tekshirilmagan fikr</span></div><div><b>{bookings.length}</b><span>Band qilish so‘rovi</span></div></div>
       <div className="provider-section-head"><div><b>Biznes va mahsulotlar moderatsiyasi</b><span>Yozuvni tasdiqlang yoki rad eting.</span></div></div><div className="provider-list">{providerListings.length===0?<div className="provider-empty compact">Yangi yozuvlar yo‘q.</div>:providerListings.map(item=><div className="moderation-row" key={item.id}><div><b>{item.name}</b><span>{item.type} · {item.providerName} · {item.address}</span><small>{statusLabel(item.reviewStatus)}</small></div><div><button className="moderate-approve" onClick={()=>moderateListing(item.id,true)}><Check size={14}/> Tasdiqlash</button><button className="moderate-reject" onClick={()=>moderateListing(item.id,false)}><CircleX size={14}/> Rad etish</button></div></div>)}</div>
       <div className="provider-section-head booking-head"><div><b>Mijoz fikrlari</b><span>Tasdiqlangan fikrlar reytingda hisoblanadi.</span></div></div><div className="provider-list">{reviews.length===0?<div className="provider-empty compact">Fikrlar yo‘q.</div>:reviews.map(item=><div className="moderation-row" key={item.id}><div><b>{item.listingName} · {item.rating}/5</b><span>{item.customerName}: {item.message||'Izohsiz'}</span><small>{item.status}</small></div><div><button className="moderate-approve" onClick={()=>moderateReview(item.id,true)}><Check size={14}/> Tasdiqlash</button><button className="moderate-reject" onClick={()=>moderateReview(item.id,false)}><CircleX size={14}/> Rad etish</button></div></div>)}</div>
       <div className="provider-section-head booking-head"><div><b>Yo‘l-yordam murojaatlari</b><span>Demo so‘rovlar ro‘yxati.</span></div></div><div className="provider-list">{helpRequests.length===0?<div className="provider-empty compact">Murojaat yo‘q.</div>:helpRequests.map(item=><div className="booking-row" key={item.id}><div><b>{item.type}</b><span>{item.phone} · {item.address||'Manzil kiritilmagan'}</span><small>{item.note}</small></div><small>Demo</small></div>)}</div><div className="provider-section-head booking-head"><div><b>Foydalanuvchi shikoyatlari</b><span>Shubhali yoki xato ma’lumotlarni ko‘rib chiqing.</span></div></div><div className="provider-list">{reports.length===0?<div className="provider-empty compact">Shikoyatlar yo‘q.</div>:reports.map(item=><div className="moderation-row" key={item.id}><div><b>{item.listingName} · {item.reason}</b><span>{item.note||"Qo‘shimcha izoh yo‘q"} · {item.reporter}</span><small>{item.status}</small></div><div><button className="moderate-approve" onClick={()=>setReports(current=>current.map(report=>report.id===item.id?{...report,status:"reviewed"}:report))}><Check size={14}/> Ko‘rib chiqildi</button><button className="moderate-reject" onClick={()=>setReports(current=>current.filter(report=>report.id!==item.id))}><Trash2 size={14}/> Yopish</button></div></div>)}</div><div className="provider-notice"><AlertTriangle size={16}/><span>Bu sahifadagi tasdiqlash holati faqat demo brauzerda ishlaydi. Haqiqiy admin panel uchun serverdagi rol, audit tarixi va ruxsat nazorati shart.</span></div></section></div>}
