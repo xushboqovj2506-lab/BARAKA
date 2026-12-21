@@ -606,3 +606,38 @@ exception
     raise notice 'supabase_realtime publication is unavailable; enable Realtime for public.notifications in Supabase Dashboard.';
 end;
 $$;
+
+
+create or replace function public.notify_customer_on_booking_status_change()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  listing_name text;
+  status_label text;
+begin
+  if new.status is distinct from old.status then
+    select name into listing_name from public.listings where id=new.listing_id;
+    status_label := case new.status
+      when 'confirmed' then 'tasdiqlandi'
+      when 'completed' then 'bajarildi'
+      when 'cancelled' then 'bekor qilindi'
+      else 'yangilandi'
+    end;
+    insert into public.notifications(user_id,title,body)
+    values (
+      new.customer_id,
+      'Buyurtma holati yangilandi',
+      coalesce(listing_name,'BARAKA xizmati') || ': ' || status_label
+    );
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists booking_customer_status_notification on public.bookings;
+create trigger booking_customer_status_notification
+after update of status on public.bookings
+for each row execute function public.notify_customer_on_booking_status_change();
