@@ -787,8 +787,20 @@ function App() {
   };
   const moderateBusiness = async (id,approved) => {
     try{
-      if(isSupabaseConfigured)await updateBusinessModeration(id,approved);
-      setAdminBusinesses(current=>current.map(item=>item.id===id?{...item,status:approved?'approved':'rejected'}:item));
+      if(isSupabaseConfigured){
+        await updateBusinessModeration(id,approved);
+        setAdminBusinesses(current=>current.map(item=>item.id===id?{...item,status:approved?'approved':'rejected'}:item));
+        if(approved){
+          const refreshed=await fetchPublicListings();
+          setProviderListings(current=>{
+            const byId=new Map(current.map(item=>[String(item.id),item]));
+            refreshed.forEach(item=>byId.set(String(item.id),item));
+            return [...byId.values()];
+          });
+        }
+      }else{
+        setAdminBusinesses(current=>current.map(item=>item.id===id?{...item,status:approved?'approved':'rejected'}:item));
+      }
       setAppNotice(approved?'Biznes tasdiqlandi. Uning tasdiqlangan e’lonlari katalogda ko‘rinadi.':'Biznes arizasi rad etildi.');
     }catch(error){setAppNotice('Biznes holatini o‘zgartirishda xato: '+error.message);}
   };
