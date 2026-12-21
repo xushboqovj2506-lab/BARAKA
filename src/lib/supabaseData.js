@@ -201,6 +201,8 @@ export async function createBookingForListing({listing,user,scheduledAt,note}) {
     listing_id:listing.id,
     customer_id:user.id,
     provider_id:listing.ownerId,
+    customer_name:user.fullName,
+    customer_phone:user.phone,
     scheduled_at:scheduledAt,
     note:note||'',
     status:'new'
@@ -234,10 +236,10 @@ export async function createHelpRequestForUser({user,phone,type,address,note,loc
 export async function createReportForUser({user,listing,reason,note}) {
   const client=requireSupabase();
   return throwIfError(await client.from('reports').insert({
-    reporter_id:user?.id||null,
-    listing_id:listing?.id||null,
+    reporter_id:user?.id,
+    listing_id:listing?.isDemo ? null : listing?.id||null,
     reason,
-    details:note||''
+    details:[listing?.name||'',note||''].filter(Boolean).join(' — ')
   }).select('*').single());
 }
 
@@ -307,7 +309,7 @@ export async function fetchPublicReviews(listingIds=[]) {
   if(!listingIds.length) return [];
   return throwIfError(await client
     .from('reviews')
-    .select('id,listing_id,customer_id,rating,message,created_at,profiles:customer_id(full_name)')
+    .select('id,listing_id,customer_id,rating,message,created_at')
     .in('listing_id',listingIds)
     .eq('moderation_status','approved')
     .order('created_at',{ascending:false})
@@ -341,4 +343,40 @@ export async function updateListingModeration(id,approved) {
 export async function updateReviewModeration(id,approved) {
   const client=requireSupabase();
   return throwIfError(await client.from('reviews').update({moderation_status:approved?'approved':'rejected'}).eq('id',id).select('*').single());
+}
+
+
+export async function fetchAdminListings() {
+  const client=requireSupabase();
+  return throwIfError(await client
+    .from('listings')
+    .select('*, businesses!inner(id,owner_id,name,status), branches(name)')
+    .neq('review_status','approved')
+    .order('created_at',{ascending: false})
+    .limit(500));
+}
+
+export async function fetchAdminReviews() {
+  const client=requireSupabase();
+  return throwIfError(await client
+    .from('reviews')
+    .select('*, listings(name)')
+    .neq('moderation_status','approved')
+    .order('created_at',{ascending:false})
+    .limit(500));
+}
+
+export async function fetchAdminReports() {
+  const client=requireSupabase();
+  return throwIfError(await client
+    .from('reports')
+    .select('*, listings(name)')
+    .eq('status','new')
+    .order('created_at',{ascending:false})
+    .limit(500));
+}
+
+export async function updateReportStatus(id,status) {
+  const client=requireSupabase();
+  return throwIfError(await client.from('reports').update({status}).eq('id',id).select('*').single());
 }
