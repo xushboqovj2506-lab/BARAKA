@@ -89,9 +89,10 @@ export function validateBooking(value,now=Date.now()) {
 
 export function validateReview(rating,message='') {
   const score=Number(rating);
+  const rawMessage=String(message??'');
   if(!Number.isInteger(score) || score<1 || score>5) return {valid:false,message:'Reyting 1 dan 5 gacha bo‘lishi kerak.'};
-  if(sanitizeText(message,1000).length>1000) return {valid:false,message:'Izoh 1000 belgidan oshmasligi kerak.'};
-  return {valid:true,message:'',value:{rating:score,message:sanitizeText(message,1000)}};
+  if(rawMessage.length>1000) return {valid:false,message:'Izoh 1000 belgidan oshmasligi kerak.'};
+  return {valid:true,message:'',value:{rating:score,message:sanitizeText(rawMessage,1000)}};
 }
 
 export function validateHelpRequest(input={}) {
@@ -107,10 +108,13 @@ export function validateHelpRequest(input={}) {
 }
 
 export function validateReport(reason,note='') {
-  const cleanReason=sanitizeText(reason,100);
-  const cleanNote=sanitizeText(note,500);
+  const rawReason=String(reason??'');
+  const rawNote=String(note??'');
+  const cleanReason=sanitizeText(rawReason,100);
+  const cleanNote=sanitizeText(rawNote,500);
   if(cleanReason.length<3) return {valid:false,message:'Shikoyat sababini tanlang.'};
-  if(cleanNote.length>500) return {valid:false,message:'Izoh 500 belgidan oshmasligi kerak.'};
+  if(rawReason.length>100) return {valid:false,message:'Shikoyat sababi 100 belgidan oshmasligi kerak.'};
+  if(rawNote.length>500) return {valid:false,message:'Izoh 500 belgidan oshmasligi kerak.'};
   return {valid:true,message:'',value:{reason:cleanReason,note:cleanNote}};
 }
 
