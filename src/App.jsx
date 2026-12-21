@@ -300,6 +300,42 @@ function App() {
     return()=>{cancelled=true;};
   },[sessionUser?.id,sessionUser?.role]);
   useEffect(()=>{
+    if(!isSupabaseConfigured||!supabase||!sessionUser?.id)return;
+    const channel=supabase
+      .channel('baraka-notifications-'+sessionUser.id)
+      .on('postgres_changes',{
+        event:'INSERT',
+        schema:'public',
+        table:'notifications',
+        filter:'user_id=eq.'+sessionUser.id
+      },payload=>{
+        const row=payload.new;
+        if(!row?.id)return;
+        setNotifications(current=>{
+          if(current.some(item=>String(item.id)===String(row.id)))return current;
+          return [{
+            id:row.id,
+            title:row.title,
+            message:row.body,
+            createdAt:row.created_at,
+            read:Boolean(row.read_at)
+          },...current].slice(0,60);
+        });
+      })
+      .on('postgres_changes',{
+        event:'UPDATE',
+        schema:'public',
+        table:'notifications',
+        filter:'user_id=eq.'+sessionUser.id
+      },payload=>{
+        const row=payload.new;
+        setNotifications(current=>current.map(item=>String(item.id)===String(row.id)?{...item,read:Boolean(row.read_at)}:item));
+      })
+      .subscribe();
+    return()=>{supabase.removeChannel(channel);};
+  },[sessionUser?.id]);
+
+  useEffect(()=>{
     if(!isSupabaseConfigured||!providerListings.length)return;
     let cancelled=false;
     const ids=providerListings.filter(item=>item.verified||item.reviewStatus==='approved').map(item=>item.id);
