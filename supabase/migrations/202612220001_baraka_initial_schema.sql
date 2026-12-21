@@ -252,18 +252,23 @@ create or replace function public.guard_business_moderation()
 returns trigger
 language plpgsql
 set search_path = public
-as $$
+as $
 begin
   if not public.is_admin() then
-    new.status := old.status;
+    if tg_op = 'INSERT' then
+      new.status := 'pending';
+    else
+      new.status := old.status;
+      new.owner_id := old.owner_id;
+    end if;
   end if;
   return new;
 end;
-$$;
+$;
 
 drop trigger if exists guard_business_moderation_trigger on public.businesses;
 create trigger guard_business_moderation_trigger
-before update of status on public.businesses
+before insert or update of status,owner_id on public.businesses
 for each row execute function public.guard_business_moderation();
 
 create or replace function public.guard_listing_moderation()
@@ -548,24 +553,44 @@ create or replace function public.guard_booking_status_change()
 returns trigger
 language plpgsql
 set search_path = public
-as $$
+as $
 begin
-  if auth.uid()=old.customer_id and not public.is_admin() then
+  if not public.is_admin() and (
+    new.listing_id is distinct from old.listing_id or
+    new.customer_id is distinct from old.customer_id or
+    new.provider_id is distinct from old.provider_id or
+    new.customer_name is distinct from old.customer_name or
+    new.customer_phone is distinct from old.customer_phone or
+    new.scheduled_at is distinct from old.scheduled_at or
+    new.note is distinct from old.note
+  ) then
+    raise exception 'Booking ownership and details cannot be changed after creation';
+  end if;
+
+  if public.is_admin() then
+    if new.status not in ('new','confirmed','completed','cancelled') then
+      raise exception 'Invalid booking status';
+    end if;
+  elsif auth.uid()=old.customer_id then
     if new.status not in ('new','cancelled') or old.status not in ('new','confirmed') then
       raise exception 'Customers may only cancel an active booking';
     end if;
-  elsif auth.uid()=old.provider_id or public.is_admin() then
-    if new.status not in ('new','confirmed','completed','cancelled') then
-      raise exception 'Invalid booking status';
+  elsif auth.uid()=old.provider_id then
+    if not (
+      (old.status='new' and new.status in ('confirmed','cancelled')) or
+      (old.status='confirmed' and new.status in ('completed','cancelled')) or
+      (old.status=new.status)
+    ) then
+      raise exception 'Invalid provider booking status transition';
     end if;
   else
     raise exception 'Not allowed to update this booking';
   end if;
   return new;
 end;
-$$;
+$;
 
 drop trigger if exists guard_booking_status_change_trigger on public.bookings;
 create trigger guard_booking_status_change_trigger
-before update of status on public.bookings
+before update on public.bookings
 for each row execute function public.guard_booking_status_change();
