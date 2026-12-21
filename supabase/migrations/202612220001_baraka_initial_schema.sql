@@ -513,3 +513,55 @@ drop policy if exists bookings_admin_read on public.bookings;
 create policy bookings_admin_read on public.bookings
 for select to authenticated
 using (public.is_admin());
+
+
+create or replace function public.notify_provider_on_new_booking()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  listing_name text;
+begin
+  select name into listing_name from public.listings where id=new.listing_id;
+  insert into public.notifications(user_id,title,body)
+  values (
+    new.provider_id,
+    'Yangi band qilish so‘rovi',
+    coalesce(listing_name,'BARAKA xizmati') || ' uchun yangi so‘rov keldi.'
+  );
+  return new;
+end;
+$$;
+
+drop trigger if exists booking_provider_notification on public.bookings;
+create trigger booking_provider_notification
+after insert on public.bookings
+for each row execute function public.notify_provider_on_new_booking();
+
+create or replace function public.guard_booking_status_change()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+begin
+  if auth.uid()=old.customer_id and not public.is_admin() then
+    if new.status not in ('new','cancelled') or old.status not in ('new','confirmed') then
+      raise exception 'Customers may only cancel an active booking';
+    end if;
+  elsif auth.uid()=old.provider_id or public.is_admin() then
+    if new.status not in ('new','confirmed','completed','cancelled') then
+      raise exception 'Invalid booking status';
+    end if;
+  else
+    raise exception 'Not allowed to update this booking';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists guard_booking_status_change_trigger on public.bookings;
+create trigger guard_booking_status_change_trigger
+before update of status on public.bookings
+for each row execute function public.guard_booking_status_change();
