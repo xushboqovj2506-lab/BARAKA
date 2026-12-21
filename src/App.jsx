@@ -130,7 +130,7 @@ function App() {
   const [notifications,setNotifications] = useState(() => readPersonalStorage(STORAGE.notifications, isSupabaseConfigured ? null : readStorage(STORAGE.session,null), []));
   const [bookings,setBookings] = useState(() => readPersonalStorage(STORAGE.bookings, isSupabaseConfigured ? null : readStorage(STORAGE.session,null), []));
   const [providerInbox,setProviderInbox] = useState(() => readPersonalStorage(STORAGE.providerInbox, isSupabaseConfigured ? null : readStorage(STORAGE.session,null), []));
-  const [reviews,setReviews] = useState(() => readStorage(STORAGE.reviews, []));
+  const [reviews,setReviews] = useState(() => readPersonalStorage(STORAGE.reviews, isSupabaseConfigured ? null : readStorage(STORAGE.session,null), []));
   const [helpRequests,setHelpRequests] = useState(() => readPersonalStorage(STORAGE.helpRequests, isSupabaseConfigured ? null : readStorage(STORAGE.session,null), []));
   const [reports,setReports] = useState(() => readPersonalStorage(STORAGE.reports, isSupabaseConfigured ? null : readStorage(STORAGE.session,null), []));
   const [authOpen,setAuthOpen] = useState(false);
@@ -164,7 +164,6 @@ function App() {
   useEffect(()=>{if(!isSupabaseConfigured)persist(STORAGE.session,sessionUser);},[sessionUser]);
   useEffect(()=>{if(!isSupabaseConfigured)persist(STORAGE.providerListings,providerListings);},[providerListings]);
   useEffect(()=>persist(STORAGE.legacyPlaces,legacyPlaces),[legacyPlaces]);
-  useEffect(()=>{if(!isSupabaseConfigured)persist(STORAGE.reviews,reviews);},[reviews]);
   const activeDataScope=getUserScope(sessionUser);
   useEffect(()=>{
     if(userDataScope!==activeDataScope || isSupabaseConfigured) return;
@@ -174,7 +173,8 @@ function App() {
     savePersonalStorage(STORAGE.providerInbox,userDataScope,providerInbox);
     savePersonalStorage(STORAGE.helpRequests,userDataScope,helpRequests);
     savePersonalStorage(STORAGE.reports,userDataScope,reports);
-  },[favorites,notifications,bookings,providerInbox,helpRequests,reports,userDataScope,activeDataScope]);
+    savePersonalStorage(STORAGE.reviews,userDataScope,reviews);
+  },[favorites,notifications,bookings,providerInbox,helpRequests,reports,reviews,userDataScope,activeDataScope]);
   useEffect(()=>{
     const nextScope=getUserScope(sessionUser);
     if(nextScope===userDataScope) return;
@@ -184,6 +184,7 @@ function App() {
     setProviderInbox(readPersonalStorage(STORAGE.providerInbox,sessionUser,[]));
     setHelpRequests(readPersonalStorage(STORAGE.helpRequests,sessionUser,[]));
     setReports(readPersonalStorage(STORAGE.reports,sessionUser,[]));
+    setReviews(readPersonalStorage(STORAGE.reviews,sessionUser,[]));
     setUserDataScope(nextScope);
   },[sessionUser?.id,userDataScope]);
 
@@ -301,12 +302,12 @@ function App() {
     let cancelled=false;
     const ids=providerListings.filter(item=>item.verified||item.reviewStatus==='approved').map(item=>item.id);
     if(!ids.length){setReviews([]);return;}
-    fetchPublicReviews(ids).then(rows=>{
+    fetchPublicReviews(ids,sessionUser?.id).then(rows=>{
       if(cancelled)return;
       setReviews((rows||[]).map(row=>({id:row.id,listingId:row.listing_id,customerId:row.customer_id,customerName:'BARAKA foydalanuvchisi',rating:row.rating,message:row.message,status:'approved',createdAt:row.created_at})));
     }).catch(error=>{if(!cancelled)setAppNotice('Sharhlarni yuklashda xato: '+error.message);});
     return()=>{cancelled=true;};
-  },[providerListings]);
+  },[providerListings,sessionUser?.id]);
   const openAuth = (mode='register') => {
     setAuthMode(mode); setRegistrationRole('consumer'); setAuthMessage(''); setPendingOtpPhone(''); setAuthOpen(true); setMenuOpen(false);
   };
