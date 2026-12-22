@@ -44,7 +44,7 @@ VITE_SUPABASE_ANON_KEY=YOUR_PUBLIC_ANON_KEY
 
 4. Supabase Dashboard → SQL Editor’da supabase/migrations/202612220001_baraka_initial_schema.sql faylining to‘liq SQL kodini bir marta bajaring.
 5. Authentication → Providers bo‘limida Phone provider’ni yoqing va SMS provider’ni sozlang. SMS OTP autentifikatsiyasi SMS xizmatiga bog‘liq.
-6. GitHub repozitoriyda Settings → Secrets and variables → Actions bo‘limida `VITE_SUPABASE_URL` nomli Repository variable yarating va `VITE_SUPABASE_ANON_KEY` nomli Repository secret yarating. Build hamda Pages workflow’lari bu qiymatlarni avtomatik oladi. Keyin ilova qayta build/deploy qilinadi. `.env.local` faylini repozitoriyga commit qilmang.
+6. GitHub repozitoriyda Settings → Secrets and variables → Actions bo‘limida `VITE_SUPABASE_URL` va `VITE_TURNSTILE_SITE_KEY` Repository variable’larini, `VITE_SUPABASE_ANON_KEY` Repository secret’ini yarating. Build hamda Pages workflow’lari bu qiymatlarni avtomatik oladi. Keyin ilova qayta build/deploy qilinadi. `.env.local` faylini repozitoriyga commit qilmang.
 7. Birinchi administratorni Supabase SQL Editor’da imtiyozli SQL sessiyasidan tayinlang:
 
 \`\`\`sql
@@ -66,6 +66,19 @@ Admin roli brauzerdan o‘z-o‘ziga berilishi mumkin emas. Bizneslar standart h
 - Mahsulot rasmlari listing-images Storage bucket’iga foydalanuvchi papkasi ichida yuklanadi.
 - Browser localStorage hech qachon server xavfsizligining o‘rnini bosa olmaydi.
 
+## Botlardan himoya va yuklama
+
+- Ro‘yxatdan o‘tish va parol bilan kirish formasiga Cloudflare Turnstile komponenti qo‘shilgan. U faqat `VITE_TURNSTILE_SITE_KEY` berilganda ko‘rinadi.
+- Supabase Dashboard → Authentication → Bot and Abuse Protection bo‘limida CAPTCHA’ni yoqing, Cloudflare Turnstile’ni tanlang va Turnstile Secret Key’ni Supabase ichiga kiriting. Secret Key frontendga yoki GitHub’ga kiritilmaydi. CAPTCHA’ni Supabase’da yoqishdan oldin Site Key frontend build’iga qo‘shilgan bo‘lishi kerak.
+- Ikkinchi SQL migratsiya foydalanuvchi kesimida yangi buyurtma, yo‘l-yordam so‘rovi, sharh, shikoyat, e’lon va filial yaratish tezligini cheklaydi; katalog va kabinet o‘qishlari uchun indekslar qo‘shadi.
+- Supabase Authentication → Rate Limits bo‘limida SMS kvotasi, OTP qayta yuborish oralig‘i va IP limitlarini SMS provayderining haqiqiy imkoniyatiga moslang. Standart SMS kvotasi 30/soat bo‘lishi mumkin; joriy loyiha sozlamasini tekshiring.
+- Bu himoyalar autentifikatsiyalangan yozuvlar uchun ilova/baza darajasidagi nazoratdir. Ular Cloudflare DDoS/WAF yoki IP asosidagi edge limit o‘rnini bosmaydi.
+
+## Ishlab chiqarish hostingi
+
+GitHub Pages hozircha preview sifatida saqlanadi. Cloudflare Pages’da yangi production loyiha yaratilganda build buyrug‘i `npm run build`, output katalogi `dist` bo‘ladi. `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` va `VITE_TURNSTILE_SITE_KEY` production variables sifatida kiritiladi. Cloudflare Pages root-domain build uchun `GITHUB_PAGES` o‘rnatilmaydi; GitHub Pages workflow esa uni avtomatik o‘rnatadi. `public/_headers` va `public/_redirects` Cloudflare Pages deploy’i uchun tayyorlangan; GitHub Pages’da ular qo‘llanmaydi.
+
+To‘liq tashqi sozlash bosqichlari: `SECURITY_RELEASE_CHECKLIST.md`.
 ## Hozirgi integratsiya chegaralari
 
 Supabase URL va public anon key kiritilmaguncha hamda migration SQL bajarilmaguncha haqiqiy bazaga ulanmaydi. SMS OTP uchun Supabase Phone provider va SMS gateway sozlanishi kerak. Jonli GPS/routing, xarita yo‘nalishi va tashqi dispetcher integratsiyasi alohida xizmatlarni talab qiladi.
