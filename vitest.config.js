@@ -4,7 +4,7 @@ import react from '@vitejs/plugin-react';
 export default defineConfig({
   plugins:[react()],
   test:{
-    include:['src/**/*.test.js'],
+    include:['src/**/*.test.{js,jsx}'],
     environment:'node',
     clearMocks:true,
     restoreMocks:true

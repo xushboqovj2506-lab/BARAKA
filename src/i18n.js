@@ -1,39 +1,15 @@
+import { EXTRA_ROWS } from './i18n.extra.js';
+
+// Only finished languages are offered. The kk, tg, tk, ky and ps texts below are kept:
+// complete EXTRA_ROWS for one of them, have a speaker check it, then add it here.
 const LANGUAGES = [
-  {
-    "code": "uz",
-    "label": "O‘zbekcha"
-  },
-  {
-    "code": "ru",
-    "label": "Русский"
-  },
-  {
-    "code": "en",
-    "label": "English"
-  },
-  {
-    "code": "kk",
-    "label": "Қазақша"
-  },
-  {
-    "code": "tg",
-    "label": "Тоҷикӣ"
-  },
-  {
-    "code": "tk",
-    "label": "Türkmençe"
-  },
-  {
-    "code": "ky",
-    "label": "Кыргызча"
-  },
-  {
-    "code": "ps",
-    "label": "پښتو"
-  }
+  { code: 'uz', label: 'O‘zbekcha' },
+  { code: 'ru', label: 'Русский' },
+  { code: 'en', label: 'English' }
 ];
 
 const ROWS = [
+  ...EXTRA_ROWS,
   [
     "Katalog",
     "Каталог",
@@ -2956,9 +2932,16 @@ function normalize(value) {
   return String(value ?? '').replace(/\s+/g,' ').trim();
 }
 
-const REVERSE = Object.fromEntries(['ru','en','kk','tg','tk','ky','ps'].map(code => [code, new Map(ROWS.map(([source,...translated]) => [normalize(translated[['ru','en','kk','tg','tk','ky','ps'].indexOf(code)]), source]))]));
+const REVERSE = Object.fromEntries(['ru','en','kk','tg','tk','ky','ps'].map(code => [code, new Map(ROWS.map(([source,...translated]) => [normalize(translated[['ru','en','kk','tg','tk','ky','ps'].indexOf(code)]), source]).filter(([text]) => text))]));
 
 export { LANGUAGES };
+
+export function readLanguage() {
+  try {
+    const saved = localStorage.getItem('baraka.language');
+    return LANGUAGES.some(item => item.code === saved) ? saved : 'uz';
+  } catch { return 'uz'; }
+}
 
 export function translateText(value, language='uz') {
   const source = normalize(value);

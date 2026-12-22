@@ -4,32 +4,35 @@ BARAKA — Termiz haydovchilari, AYOQSHlar, avtoservislar, avtoyuvish shoxobchal
 
 ## Ishga tushirish
 
-Node.js 20 yoki undan yangi LTS versiyasi kerak.
+Node.js 22.22.2 yoki undan yangi LTS versiyasi kerak.
 
-\`\`\`bash
+```bash
 npm install
 npm run dev
-\`\`\`
+```
 
 Production build:
 
-\`\`\`bash
+```bash
 npm run build
 npm run preview
-\`\`\`
+```
 
 ## Avtomatik testlar
 
-\`\`\`bash
+```bash
+npm run lint
 npm run test:run
 npm run check
-\`\`\`
+```
 
-GitHub Actions har bir push va pull requestda avtomatik testlarni ishga tushiradi. Testlar muvaffaqiyatsiz bo‘lsa, build/deploy muvaffaqiyatli hisoblanmaydi.
+`npm run check` kod tekshiruvi, testlar va build’ni ketma-ket bajaradi. GitHub Actions `npm ci` ishlatadi, shuning uchun `package-lock.json` repozitoriyda bo‘lishi shart.
+
+GitHub Actions main’ga push va pull requestlarda avtomatik testlarni ishga tushiradi. Testlar muvaffaqiyatsiz bo‘lsa, build/deploy muvaffaqiyatli hisoblanmaydi.
 
 ## Interfeys tillari
 
-BARAKA interfeysi 8 tilni qo‘llab-quvvatlaydi: o‘zbek, rus, ingliz, qozoq, tojik, turkman, qirg‘iz va pushtu. Til tanlovi foydalanuvchi brauzerida saqlanadi. Pushtu tilida interfeys o‘ngdan chapga yo‘nalishda ko‘rsatiladi. Bizneslar kiritgan nomlar, tavsiflar va boshqa foydalanuvchi ma’lumotlari asl holida qoladi.
+Interfeysda uch til taklif qilinadi: o‘zbek, rus va ingliz. Qozoq, tojik, turkman, qirg‘iz va pushtu tarjimalari `src/i18n.js` ichida saqlangan, lekin to‘liq emas. Ularni yoqish uchun `src/i18n.extra.js` matnlarini ham tarjima qiling, til egasiga tekshirtiring va tilni `LANGUAGES` ro‘yxatiga qo‘shing. Til tanlovi foydalanuvchi brauzerida saqlanadi. Bizneslar kiritgan nomlar, tavsiflar va boshqa foydalanuvchi ma’lumotlari asl holida qoladi.
 
 ## Demo va haqiqiy backend
 
@@ -41,22 +44,22 @@ Supabase ulash uchun:
 2. Project Settings → API bo‘limidan Project URL va public anon/publishable key oling.
 3. .env.example faylidan .env.local yarating va quyidagilarni kiriting:
 
-\`\`\`env
+```env
 VITE_SUPABASE_URL=https://YOUR_PROJECT_ID.supabase.co
 VITE_SUPABASE_ANON_KEY=YOUR_PUBLIC_ANON_KEY
 VITE_TURNSTILE_SITE_KEY=YOUR_TURNSTILE_SITE_KEY
-\`\`\`
+```
 
-4. Supabase Dashboard → SQL Editor’da migratsiyalarni tartib bilan bajaring: `202612220001_baraka_initial_schema.sql`, so‘ng `202612220002_rate_limits_and_indexes.sql`.
+4. Supabase Dashboard → SQL Editor’da migratsiyalarni tartib bilan bajaring: `202612220001_baraka_initial_schema.sql`, `202612220002_rate_limits_and_indexes.sql`, so‘ng `202612230003_moderation_and_price_freshness.sql`. Uchinchisi bajarilmasa, sharh va e’lon moderatsiyasini chetlab o‘tish mumkin va narxni tez yangilash ishlamaydi.
 5. Authentication → Providers bo‘limida Phone provider’ni yoqing va SMS provider’ni sozlang. SMS OTP autentifikatsiyasi SMS xizmatiga bog‘liq.
 6. GitHub repozitoriyda Settings → Secrets and variables → Actions bo‘limida `VITE_SUPABASE_URL` va `VITE_TURNSTILE_SITE_KEY` Repository variable’larini, `VITE_SUPABASE_ANON_KEY` Repository secret’ini yarating. Build hamda Pages workflow’lari bu qiymatlarni avtomatik oladi. Keyin ilova qayta build/deploy qilinadi. `.env.local` faylini repozitoriyga commit qilmang.
 7. Birinchi administratorni Supabase SQL Editor’da imtiyozli SQL sessiyasidan tayinlang:
 
-\`\`\`sql
+```sql
 update public.profiles
 set role = 'admin'
 where phone = '+998XXXXXXXXX';
-\`\`\`
+```
 
 Admin roli brauzerdan o‘z-o‘ziga berilishi mumkin emas. Bizneslar standart holatda pending bo‘ladi; tekshiruvdan keyin administrator ularning businesses.status qiymatini approved qiladi.
 

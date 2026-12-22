@@ -1,5 +1,3 @@
-import { createClient } from '@supabase/supabase-js';
-
 const env=import.meta.env || {};
 export const supabaseUrl=String(env.VITE_SUPABASE_URL||'').trim();
 export const supabaseAnonKey=String(env.VITE_SUPABASE_ANON_KEY||'').trim();
@@ -11,8 +9,9 @@ export const isSupabaseConfigured=Boolean(
   /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(supabaseUrl)
 );
 
+// Loaded only when configured, so the demo site does not download the Supabase code.
 export const supabase=isSupabaseConfigured
-  ? createClient(supabaseUrl,supabaseAnonKey,{
+  ? (await import('@supabase/supabase-js')).createClient(supabaseUrl,supabaseAnonKey,{
       auth:{
         autoRefreshToken:true,
         persistSession:true,

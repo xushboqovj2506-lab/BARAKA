@@ -1,0 +1,10 @@
+{
+  "name": "BARAKA — Termiz avto xizmatlari",
+  "short_name": "BARAKA",
+  "lang": "uz",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#050812",
+  "theme_color": "#050812",
+  "icons": [{ "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

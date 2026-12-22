@@ -23,6 +23,14 @@ export async function signInWithPhone({phone,password,captchaToken}) {
   }));
 }
 
+export async function requestLoginCode({phone,captchaToken}) {
+  const client=requireSupabase();
+  return throwIfError(await client.auth.signInWithOtp({
+    phone,
+    options:{shouldCreateUser:false,...(captchaToken?{captchaToken}:{})}
+  }));
+}
+
 export async function verifyPhoneOtp({phone,token}) {
   const client=requireSupabase();
   return throwIfError(await client.auth.verifyOtp({phone,token,type:'sms'}));
@@ -124,6 +132,7 @@ export async function fetchPublicListings() {
     promotion:row.promotion,
     promoCode:row.promo_code,
     queueMinutes:row.queue_minutes,
+    priceUpdatedAt:row.price_updated_at||row.updated_at,
     providerName:row.businesses?.name,
     ownerId:row.businesses?.owner_id,
     businessId:row.business_id,
@@ -139,7 +148,7 @@ export async function saveProviderListing(profile,listing) {
   if(!profile?.id || !profile?.businessId) throw new Error('Biznes profilingiz topilmadi yoki hali tasdiqlanmagan.');
   const branchLookup=throwIfError(await client
     .from('branches')
-    .select('id')
+    .select('id,name')
     .eq('business_id',profile.businessId)
     .eq('address',listing.address)
     .maybeSingle());
@@ -159,6 +168,8 @@ export async function saveProviderListing(profile,listing) {
       .select('id')
       .single());
     branchId=branch.id;
+  } else if(listing.branchName && listing.branchName!==branchLookup.name) {
+    throwIfError(await client.from('branches').update({name:listing.branchName}).eq('id',branchId));
   }
 
   const payload={
@@ -189,9 +200,21 @@ export async function saveProviderListing(profile,listing) {
     queue_minutes:listing.queueMinutes||0
   };
   const saved=listing.id && !String(listing.id).startsWith('provider-')
-    ? throwIfError(await client.from('listings').update(payload).eq('id',listing.id).select('id').single())
-    : throwIfError(await client.from('listings').insert(payload).select('id').single());
-  return {...listing,id:saved.id,ownerId:profile.id,businessId:profile.businessId,reviewStatus:'pending',verified:false,isProviderAdded:true};
+    ? throwIfError(await client.from('listings').update(payload).eq('id',listing.id).select('id,review_status,verified,price_updated_at').single())
+    : throwIfError(await client.from('listings').insert(payload).select('id,review_status,verified,price_updated_at').single());
+  return {...listing,id:saved.id,ownerId:profile.id,businessId:profile.businessId,reviewStatus:saved.review_status,verified:saved.verified,priceUpdatedAt:saved.price_updated_at,isProviderAdded:true};
+}
+
+// Price, stock and queue changes keep an approved listing online (migration 202612230003).
+export async function updateListingStatus(listing,{price,status,queueMinutes}) {
+  const client=requireSupabase();
+  const stock=listing.category==='fuel'?{availability:status}:listing.category==='parts'?{stock_status:status}:{};
+  const saved=throwIfError(await client.from('listings')
+    .update({price,queue_minutes:queueMinutes,price_updated_at:new Date().toISOString(),...stock})
+    .eq('id',listing.id)
+    .select('review_status,verified,price_updated_at')
+    .single());
+  return {reviewStatus:saved.review_status,verified:saved.verified,priceUpdatedAt:saved.price_updated_at};
 }
 
 export async function deleteProviderListing(id) {
@@ -302,6 +325,7 @@ export async function fetchProviderListings(userId) {
     productGroup:row.product_group,productBrand:row.product_brand,
     productCompatibility:row.product_compatibility,productCode:row.product_code,
     promotion:row.promotion,promoCode:row.promo_code,queueMinutes:row.queue_minutes,
+    priceUpdatedAt:row.price_updated_at||row.updated_at,
     providerName:row.businesses?.name,ownerId:row.businesses?.owner_id,
     businessId:row.business_id,branchName:row.branches?.name,
     reviewStatus:row.review_status,verified:row.verified,isProviderAdded:true
@@ -311,14 +335,20 @@ export async function fetchProviderListings(userId) {
 export async function fetchPublicReviews(listingIds=[],userId=null) {
   const client=requireSupabase();
   if(!listingIds.length) return [];
-  let query=client
-    .from('reviews')
-    .select('id,listing_id,customer_id,rating,message,moderation_status,created_at')
-    .in('listing_id',listingIds);
-  query=userId
-    ? query.or('moderation_status.eq.approved,customer_id.eq.'+userId)
-    : query.eq('moderation_status','approved');
-  return throwIfError(await query.order('created_at',{ascending:false}).limit(1000));
+  // The ids travel in the URL, so ask in groups to stay under URL length limits.
+  const groups=[];
+  for(let start=0;start<listingIds.length;start+=100) groups.push(listingIds.slice(start,start+100));
+  const pages=await Promise.all(groups.map(async ids=>{
+    const query=client
+      .from('reviews')
+      .select('id,listing_id,customer_id,rating,message,moderation_status,created_at')
+      .in('listing_id',ids);
+    const visible=userId
+      ? query.or('moderation_status.eq.approved,customer_id.eq.'+userId)
+      : query.eq('moderation_status','approved');
+    return throwIfError(await visible.order('created_at',{ascending:false}).limit(1000));
+  }));
+  return pages.flat();
 }
 
 export async function fetchFavoritesForUser(userId) {

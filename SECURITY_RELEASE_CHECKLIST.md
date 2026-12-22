@@ -22,6 +22,9 @@ Run these SQL files in order in the Supabase SQL Editor:
 
 1. `supabase/migrations/202612220001_baraka_initial_schema.sql`
 2. `supabase/migrations/202612220002_rate_limits_and_indexes.sql`
+3. `supabase/migrations/202612230003_moderation_and_price_freshness.sql`
+
+The third migration has not been run against any database yet: try it on a staging project first. It closes ways around moderation (inserting an already approved review, renaming an approved business, a customer moving a booking from confirmed back to new), lets a business update price and stock without going offline, and records when the price was last confirmed. The site needs it for quick price updates. After running it, confirm that a customer account cannot insert a review with `moderation_status='approved'`, and that changing only the price keeps an approved listing visible.
 
 The second migration adds per-authenticated-user insert limits for bookings, roadside-help requests, reviews, reports, listings, and branches. It also creates indexes used by common catalogue and account reads. These database protections are not active until the migrations are executed successfully in the live Supabase project.
 
