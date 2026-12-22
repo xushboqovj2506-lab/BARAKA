@@ -5,18 +5,22 @@ function throwIfError(result) {
   return result.data;
 }
 
-export async function signUpWithPhone({phone,password,metadata}) {
+export async function signUpWithPhone({phone,password,metadata,captchaToken}) {
   const client=requireSupabase();
   return throwIfError(await client.auth.signUp({
     phone,
     password,
-    options:{data:metadata}
+    options:{data:metadata,...(captchaToken?{captchaToken}:{})}
   }));
 }
 
-export async function signInWithPhone({phone,password}) {
+export async function signInWithPhone({phone,password,captchaToken}) {
   const client=requireSupabase();
-  return throwIfError(await client.auth.signInWithPassword({phone,password}));
+  return throwIfError(await client.auth.signInWithPassword({
+    phone,
+    password,
+    ...(captchaToken?{options:{captchaToken}}:{})
+  }));
 }
 
 export async function verifyPhoneOtp({phone,token}) {
