@@ -30,6 +30,13 @@ export function comparePrices(a, b) {
   return first === second ? 0 : first - second;
 }
 
+// The best offer for one fuel: in stock, priced per litre.
+export function cheapestFuel(places, type) {
+  return places
+    .filter(place => place.category === 'fuel' && place.fuel === type && place.priceUnit === 'so‘m/litr' && place.price > 0 && isInStock(place))
+    .sort(comparePrices)[0] || null;
+}
+
 export function haversine(a, b) {
   if (!isValidCoordinate(a?.lat, a?.lng) || !isValidCoordinate(b?.lat, b?.lng)) return Infinity;
   const rad = value => value * Math.PI / 180;

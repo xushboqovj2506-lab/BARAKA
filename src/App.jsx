@@ -1,6 +1,8 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import Dialog from './components/Dialog.jsx';
 import LazyMap from './components/LazyMap.jsx';
+import PriceBoard from './components/PriceBoard.jsx';
+import HeroScene from './components/HeroScene.jsx';
 import { PriceAge, QuickPrice } from './components/PriceTools.jsx';
 import { compareDistance, comparePrices, formatDistance, haversine, isInStock, matchesSearch } from './lib/catalog.js';
 import { isValidCoordinate, isValidPhone, sanitizeText, toE164, validateAuth, validateBooking, validateHelpRequest, validateListing, validateReport, validateReview } from './lib/validation.js';
@@ -15,8 +17,8 @@ import {
   Plus, LocateFixed, LayoutDashboard, Store, LogOut, Trash2, Users,
   CircleDollarSign, ClipboardList, Heart, Bell, CalendarClock, ShoppingBag,
   Package, BadgeCheck, Star, Check,
-  CircleX, Pencil, Gauge, Tags, Activity, AlertTriangle,
-  Send, Percent, Wallet, LifeBuoy
+  CircleX, Pencil, Tags, AlertTriangle,
+  Send, Percent, Wallet, LifeBuoy, Moon, Sun
 } from 'lucide-react';
 
 const MapPicker = lazy(() => import('./components/MapPicker.jsx'));
@@ -63,6 +65,21 @@ function readStorage(key, fallback) {
     return value ? JSON.parse(value) : fallback;
   } catch { return fallback; }
 }
+function readTheme() {
+  try { return window.localStorage.getItem('baraka.theme')==='dark'?'dark':'light'; } catch { return 'light'; }
+}
+function greeting(hour=new Date().getHours()) {
+  if(hour>=5&&hour<11)return 'Xayrli tong, Termiz!';
+  if(hour>=11&&hour<18)return 'Xayrli kun, Termiz!';
+  return 'Xayrli kech, Termiz!';
+}
+// The scene leans a few pixels towards the mouse. Touch screens skip it.
+function tiltScene(event) {
+  if(event.pointerType!=='mouse')return;
+  const box=event.currentTarget.getBoundingClientRect();
+  event.currentTarget.style.setProperty('--tilt-x',((event.clientX-box.left)/box.width-.5).toFixed(3));
+  event.currentTarget.style.setProperty('--tilt-y',((event.clientY-box.top)/box.height-.5).toFixed(3));
+}
 function normalizePhone(value='') { return String(value).replace(/\D/g, ''); }
 function readPersonalStorage(key,user,fallback=[]) {
   if(typeof window==='undefined') return fallback;
@@ -91,6 +108,12 @@ function Stars({ value=0, count=0 }) {
 }
 
 function App() {
+  const [theme,setTheme] = useState(readTheme);
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content',theme==='dark'?'#15243a':'#ffffff');
+    try { localStorage.setItem('baraka.theme',theme); } catch { /* storage may be disabled */ }
+  },[theme]);
   const [language,setLanguage] = useState(readLanguage);
   useEffect(() => {
     try { localStorage.setItem('baraka.language',language); } catch { /* storage may be disabled */ }
@@ -528,7 +551,7 @@ function App() {
   const startAddService = (item=null) => {
     if(sessionUser?.role!=='provider'){setAppNotice('Yangi xizmat yoki mahsulot qo‘shish uchun biznes sifatida ro‘yxatdan o‘ting.');openAuth('register','provider');return;}
     setEditingListing(item);
-    setServiceCoords(item?{lat:Number(item.lat),lng:Number(item.lng)}:null);
+    setServiceCoords(item&&Number.isFinite(Number(item.lat??NaN))&&Number.isFinite(Number(item.lng??NaN))?{lat:Number(item.lat),lng:Number(item.lng)}:null);
     setServiceMessage('');
     setServiceFormOpen(true);
   };
@@ -934,6 +957,13 @@ function App() {
   const pendingReviews=moderationReviews.filter(item=>item.status==='pending');
   const renderCategoryIcon = item => item.category==='fuel'?<Fuel/>:item.category==='wash'?<Droplets/>:item.category==='parts'?<ShoppingBag/>:<Wrench/>;
   const statusLabel = value => STATUS_LABELS[value]||'Tekshiruvda';
+  const openHelp = () => { setHelpLocation(null); setHelpOpen(true); setMenuOpen(false); };
+  const openCabinet = () => {
+    if(!sessionUser)openAuth('login');
+    else if(sessionUser.role==='provider')openProviderPanel();
+    else if(sessionUser.role==='admin')setAdminOpen(true);
+    else setCustomerPanelOpen(true);
+  };
   const goToCatalog = (nextCategory,nextSort) => {
     setCategory(nextCategory);
     if(nextSort)setSort(nextSort);
@@ -942,9 +972,10 @@ function App() {
 
   return <div className="app-shell">
     <header className="topbar">
-      <a className="brand" href="#" aria-label="BARAKA bosh sahifa"><span className="brand-mark">B</span><span>BARAKA<small>TERMIZ AVTO XIZMATLARI</small></span></a>
+      <a className="brand" href="#" aria-label="BARAKA bosh sahifa"><span className="brand-mark">B</span><span>BARAKA<small>Termiz avto xizmatlari</small></span></a>
       <nav aria-label="Asosiy navigatsiya"><a href="#services">Katalog</a><a href="#map">Xarita</a><a href="#offers">Aksiyalar</a><a href="#about">Loyiha haqida</a></nav>
       <label className="language-picker" title="Tilni tanlang"><Languages size={16}/><select aria-label="Tilni tanlang" value={language} onChange={event=>setLanguage(event.target.value)}>{LANGUAGES.map(item=><option key={item.code} value={item.code}>{item.label}</option>)}</select></label>
+      <button className="icon-action theme-toggle" type="button" onClick={()=>setTheme(theme==='dark'?'light':'dark')} aria-label={theme==='dark'?'Yorug‘ ko‘rinish':'Tungi ko‘rinish'}>{theme==='dark'?<Sun size={19}/>:<Moon size={19}/>}</button>
       <div className="header-actions">
         <button className="icon-action" type="button" onClick={()=>setNotificationOpen(true)} aria-label="Bildirishnomalar"><Bell size={17}/>{unreadCount>0&&<i>{unreadCount}</i>}</button>
         {sessionUser?<>
@@ -961,6 +992,7 @@ function App() {
     </header>
 
     {menuOpen&&<div className="mobile-nav">
+      <button type="button" onClick={()=>setTheme(theme==='dark'?'light':'dark')}>{theme==='dark'?<Sun size={16}/>:<Moon size={16}/>} <span>{theme==='dark'?'Yorug‘ ko‘rinish':'Tungi ko‘rinish'}</span></button>
       <button type="button" onClick={()=>{setNotificationOpen(true);setMenuOpen(false);}}><Bell size={16}/> <span>Bildirishnomalar</span>{unreadCount>0?' ('+unreadCount+')':''}</button>
       <a href="#services" onClick={()=>setMenuOpen(false)}>Katalog</a><a href="#map" onClick={()=>setMenuOpen(false)}>Xarita</a><a href="#offers" onClick={()=>setMenuOpen(false)}>Aksiyalar</a><a href="#about" onClick={()=>setMenuOpen(false)}>Loyiha haqida</a>
       {sessionUser?.role==='provider'&&<button type="button" onClick={openProviderPanel}><LayoutDashboard size={16}/> Biznes kabineti</button>}
@@ -969,67 +1001,29 @@ function App() {
     </div>}
 
     <main>
-      <section className="hero hero-3d">
-        <div className="hero-copy">
-          <div className="eyebrow"><span/> TERMIZ AVTO XIZMATLARI</div>
-          <h1>Yoqilg‘i bormi?<br/><em>Narxi qancha?</em></h1>
-          <p>Termizdagi AYOQSH narxlari va yoqilg‘i mavjudligini bir joyda solishtiring. Servis, avtoyuvish va ehtiyot qismlar ham shu yerda.</p>
-          <div className="hero-buttons"><button className="primary-btn" type="button" onClick={()=>goToCatalog('fuel','price')}><Fuel size={17}/> Yoqilg‘i narxlari</button><button className="secondary-btn" type="button" onClick={()=>{setHelpLocation(null);setHelpOpen(true);}}><LifeBuoy size={16}/> Yo‘lda yordam kerakmi?</button></div>
-        </div>
-        <div className="hero-art hero-3d-art" aria-hidden="true">
-          <div className="hero-scene-grid"/>
-          <div className="hero-scene-glow"/>
-          <div className="hero-scene-kicker"><span className="scene-live-dot"/> BARAKA / DIGITAL GARAGE <small>3D EXPERIENCE</small></div>
-          <div className="hero-orbit hero-orbit-one"/>
-          <div className="hero-orbit hero-orbit-two"/>
-          <div className="vehicle-stage">
-            <div className="vehicle-floor"/>
-            <div className="vehicle-platform"/>
-            <svg className="baraka-car" viewBox="0 0 620 300" role="img" aria-label="Ko‘k metallik futuristik avtomobil">
-              <defs>
-                <linearGradient id="barakaCarPaint" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#d8f7ff"/><stop offset=".18" stopColor="#4db6ff"/><stop offset=".46" stopColor="#1554c7"/><stop offset=".72" stopColor="#0b1f58"/><stop offset="1" stopColor="#75dcff"/></linearGradient>
-                <linearGradient id="barakaGlass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#a8eaff" stopOpacity=".9"/><stop offset=".48" stopColor="#142e66" stopOpacity=".94"/><stop offset="1" stopColor="#07142e"/></linearGradient>
-                <linearGradient id="barakaChrome" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#f0fdff"/><stop offset=".38" stopColor="#7b9eb8"/><stop offset=".7" stopColor="#1e426d"/><stop offset="1" stopColor="#c1f3ff"/></linearGradient>
-                <linearGradient id="barakaLight" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#6eeaff"/><stop offset=".5" stopColor="#ffffff"/><stop offset="1" stopColor="#4ea6ff"/></linearGradient>
-                <filter id="barakaCarGlow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="5" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-              </defs>
-              <ellipse cx="310" cy="245" rx="224" ry="25" fill="#07152e" opacity=".8"/>
-              <path d="M87 191 C117 169 163 157 211 151 L260 104 C280 83 310 73 348 75 L430 83 C454 86 473 100 488 117 L526 157 C551 165 570 179 574 198 L559 218 L72 218 L67 204 Z" fill="url(#barakaCarPaint)" stroke="#9deaff" strokeWidth="2.4"/>
-              <path d="M226 148 L275 105 C290 91 314 86 346 88 L419 95 C437 97 452 110 466 127 L483 151 Z" fill="url(#barakaGlass)" stroke="#8cdcff" strokeWidth="2"/>
-              <path d="M355 91 L356 148 L483 151 L466 127 C452 110 437 97 419 95 Z" fill="#07162e" opacity=".45"/>
-              <path d="M260 105 L235 148 L348 148 L348 88 C310 86 280 90 260 105Z" fill="#071a36" opacity=".72"/>
-              <path d="M70 203 L102 192 L142 197 L154 211 L91 215Z" fill="#06152d"/>
-              <path d="M521 166 L558 178 Q570 186 570 198 L550 201 L523 190Z" fill="#06142e"/>
-              <path d="M76 192 L115 181 L142 185" fill="none" stroke="url(#barakaLight)" strokeWidth="5" strokeLinecap="round" filter="url(#barakaCarGlow)"/>
-              <path d="M514 170 L548 182" fill="none" stroke="#8deaff" strokeWidth="5" strokeLinecap="round" filter="url(#barakaCarGlow)"/>
-              <path d="M108 217 L541 217" stroke="url(#barakaChrome)" strokeWidth="4" strokeLinecap="round"/>
-              <path d="M173 166 L205 166 M378 166 L468 166" stroke="#b9edff" strokeOpacity=".72" strokeWidth="2"/>
-              <path d="M246 152 L227 190 M356 151 L356 195" stroke="#7cdcff" strokeOpacity=".35" strokeWidth="2"/>
-              <path d="M100 188 L75 198 L81 205 L112 205Z" fill="#e6fbff" filter="url(#barakaCarGlow)"/>
-              <path d="M531 178 L560 189 L556 198 L529 194Z" fill="#ff587c" filter="url(#barakaCarGlow)"/>
-              <g><circle cx="185" cy="213" r="43" fill="#050a14" stroke="#536f91" strokeWidth="5"/><circle cx="185" cy="213" r="28" fill="url(#barakaChrome)" stroke="#a4e9ff" strokeWidth="2"/><circle cx="185" cy="213" r="11" fill="#091a35"/><path d="M185 187 L185 239 M159 213 L211 213 M167 195 L203 231 M203 195 L167 231" stroke="#c9f6ff" strokeWidth="4" strokeLinecap="round"/><circle cx="465" cy="213" r="43" fill="#050a14" stroke="#536f91" strokeWidth="5"/><circle cx="465" cy="213" r="28" fill="url(#barakaChrome)" stroke="#a4e9ff" strokeWidth="2"/><circle cx="465" cy="213" r="11" fill="#091a35"/><path d="M465 187 L465 239 M439 213 L491 213 M447 195 L483 231 M483 195 L447 231" stroke="#c9f6ff" strokeWidth="4" strokeLinecap="round"/></g>
-              <path d="M108 224 Q305 252 542 224" fill="none" stroke="#28a8ff" strokeWidth="3" opacity=".7" filter="url(#barakaCarGlow)"/>
-              <path d="M155 139 Q305 48 467 120" fill="none" stroke="#c8f7ff" strokeWidth="2" opacity=".48"/>
-            </svg>
-            <div className="car-floor-light"/>
+      <section className="hero" onPointerMove={tiltScene}>
+        <div className="hero-inner">
+          <div className="hero-copy">
+            <HeroScene theme={theme}/>
+            <span className="greeting">{greeting()}</span>
+            <h1>Yoqilg‘i bormi?<br/><em>Narxi qancha?</em></h1>
+            <p>Termizdagi AYOQSH narxlari va yoqilg‘i mavjudligini bir joyda solishtiring. Servis, avtoyuvish va ehtiyot qismlar ham shu yerda.</p>
+            <div className="hero-buttons"><button className="primary-btn" type="button" onClick={()=>goToCatalog('fuel','price')}><Fuel size={20}/> Yoqilg‘i narxlari</button><button className="secondary-btn" type="button" onClick={openHelp}><LifeBuoy size={20}/> Yo‘lda yordam kerakmi?</button></div>
           </div>
-          <div className="scene-card scene-card-fuel"><span className="scene-card-icon"><Fuel size={19}/></span><div><small>YOQILG‘I</small><b>AI-92 / AI-95</b><em>Qulay qidiruv</em></div><i/></div>
-          <div className="scene-card scene-card-service"><span className="scene-card-icon"><Wrench size={19}/></span><div><small>XIZMATLAR</small><b>Avtoservis</b><em>Yaqin nuqtalar</em></div><i/></div>
-          <div className="scene-card scene-card-map"><span className="scene-card-icon"><MapPin size={18}/></span><div><small>MANZIL</small><b>Termiz</b></div></div>
-          <div className="scene-bottom-label"><span/> DIGITAL ROAD NETWORK <b>01 — 05</b></div>
+          <PriceBoard places={allPlaces} sample={!isSupabaseConfigured} formatPrice={value=>formatPrice(value,localeTag)} onPick={(type,place)=>{setQuery('');setOnlyAvailable(false);setFavoritesOnly(false);setFuelFilter(type);goToCatalog('fuel','price');if(place)setSelected(place);}}/>
         </div>
       </section>
 
       <section className="quick-services">
         <button type="button" onClick={()=>goToCatalog('fuel','price')}><Fuel/><span>Yoqilg‘i</span></button>
-        <button onClick={()=>{setCategory('service');document.getElementById('services')?.scrollIntoView({behavior:'smooth'});}}><Wrench/><span>Servis</span></button>
-        <button onClick={()=>{setCategory('wash');document.getElementById('services')?.scrollIntoView({behavior:'smooth'});}}><Droplets/><span>Avtoyuvish</span></button>
-        <button onClick={()=>{setCategory('parts');document.getElementById('services')?.scrollIntoView({behavior:'smooth'});}}><ShoppingBag/><span>Ehtiyot qismlar</span></button>
-        <button onClick={()=>{setHelpLocation(null);setHelpOpen(true);}}><LifeBuoy/><span>Yo‘l yordami</span></button>
+        <button type="button" onClick={()=>goToCatalog('service')}><Wrench/><span>Servis</span></button>
+        <button type="button" onClick={()=>goToCatalog('wash')}><Droplets/><span>Avtoyuvish</span></button>
+        <button type="button" onClick={()=>goToCatalog('parts')}><ShoppingBag/><span>Ehtiyot qismlar</span></button>
+        <button type="button" onClick={openHelp}><LifeBuoy/><span>Yo‘l yordami</span></button>
       </section>
 
       <section id="services" className="services-section">
-        <div className="section-heading"><div><div className="eyebrow">BARAKA KATALOGI</div><h2>Kerakli joy yoki mahsulotni toping</h2></div>
+        <div className="section-heading"><div><h2>Kerakli joy yoki mahsulotni toping</h2></div>
           <div className="section-actions"><span className="result-count">{filtered.length} ta natija</span>
             {sessionUser?.role==='provider'?<button className="add-place-btn" type="button" onClick={()=>startAddService()}><Plus size={17}/> Xizmat / mahsulot qo‘shish</button>:<button className="add-place-btn" type="button" onClick={()=>openAuth('register','provider')}><Store size={16}/> Biznesingizni qo‘shing</button>}
           </div>
@@ -1074,40 +1068,38 @@ function App() {
         </div>
       </section>
 
-      <section className="feature-strip">
-        <div><Gauge/><b>Narxlarni solishtirish</b><span>Yoqilg‘i va mahsulot narxlarini taqqoslang.</span></div>
-        <div><CalendarClock/><b>Oldindan band qilish</b><span>Servisga tashrif bo‘yicha so‘rov yuboring.</span></div>
-        <div><BadgeCheck/><b>Tekshiruv tizimi</b><span>Biznes va mijoz fikrlarini moderatsiya qilish.</span></div>
-        <div><Activity/><b>Jonli holat</b><span>Yoqilg‘i va mahsulot mavjudligini yangilash.</span></div>
+      <section className="road-help-section">
+        <div className="road-help-icon"><LifeBuoy size={28}/></div><div><h2>Yo‘l-transport yordamini toping</h2><p>Evakuator, shina ta’miri, akkumulyator va mobil usta xizmatlariga so‘rov tayyorlash.</p></div><button className="primary-btn" type="button" onClick={openHelp}>Yordam so‘rash <ArrowUpRight size={16}/></button>
       </section>
 
       <section id="offers" className="offers-section">
-        <div className="offers-copy"><div className="eyebrow">BARAKA BONUS</div><h2>Aksiyalar va sodiqlik imkoniyatlari</h2><p>Bizneslar promo-kod va chegirmalarni joylaydi. Xaridorlar band qilish so‘rovlari orqali demo bonus ballar to‘playdi.</p>
+        <div className="offers-copy"><h2>Aksiyalar va sodiqlik imkoniyatlari</h2><p>Bizneslar promo-kod va chegirmalarni joylaydi. Xaridorlar band qilish so‘rovlari orqali demo bonus ballar to‘playdi.</p>
           <div className="loyalty-points"><Wallet size={19}/><div><b>{loyaltyPoints} ball</b><span>Demo hisobingizdagi bonuslar</span></div></div>
         </div>
         <form className="promo-check-form" onSubmit={applyPromo}><label>Promo-kodni tekshiring</label><div><input value={promoCode} onChange={e=>setPromoCode(e.target.value)} placeholder="Masalan, BARAKA10"/><button type="submit"><Tags size={16}/> Tekshirish</button></div>{promoResult&&<p>{promoResult}</p>}<small>Promo-kodlar bizneslar tomonidan kiritiladi. Chegirma shartini do‘kon bilan tasdiqlang.</small></form>
       </section>
 
-      <section className="road-help-section">
-        <div className="road-help-icon"><LifeBuoy size={28}/></div><div><div className="eyebrow">YO‘LDA QOLIB KETDINGIZMI?</div><h2>Yo‘l-transport yordamini toping</h2><p>Evakuator, shina ta’miri, akkumulyator va mobil usta xizmatlariga so‘rov tayyorlash.</p></div><button className="primary-btn" onClick={()=>{setHelpLocation(null);setHelpOpen(true);}}>Yordam so‘rash <ArrowUpRight size={16}/></button>
+      <section className="business-cta">
+        <div><h2>Biznesingiz bormi?</h2><p>AYOQSH, servis, avtoyuvish yoki do‘kon egasimisiz? Narx va mavjudlikni telefoningizdan yangilang, haydovchilar sizni xaritada topsin.</p></div>
+        <button className="primary-btn" type="button" onClick={()=>sessionUser?.role==='provider'?openProviderPanel():openAuth('register','provider')}><Store size={18}/> {sessionUser?.role==='provider'?'Biznes kabineti':'Biznesingizni qo‘shing'}</button>
       </section>
 
-      <section className="role-explainer">
-        <div className="role-card"><Users size={22}/><div><b>Xizmat iste’molchisi</b><p>Qidiradi, narxlarni solishtiradi, sevimlilarga qo‘shadi, band qiladi va baholaydi.</p></div></div>
-        <div className="role-card"><Store size={22}/><div><b>Xizmat taqdim etuvchi</b><p>Filiallar, ish vaqti, narx, mavjudlik va xizmatlarini biznes kabinetidan boshqaradi.</p></div></div>
-        <div className="role-card"><ShoppingBag size={22}/><div><b>Avto ehtiyot qismlar do‘koni</b><p>Mahsulot, brend, mos avtomobil, zaxira va narxlarni katalogga joylaydi.</p></div></div>
-      </section>
-
-      <section id="about" className="about-strip"><div><div className="eyebrow">BARAKA HAQIDA</div><h2>Haydovchi va avtomobil biznesi<br/>uchun bitta platforma.</h2></div><p>BARAKA — Termiz haydovchilariga yoqilg‘i, servis, yuvish, ehtiyot qismlar va favqulodda yo‘l yordamini topish, bizneslarga esa o‘z xizmatlari va mahsulotlarini namoyish etish imkonini beruvchi raqamli platforma.</p></section>
+      <section id="about" className="about-strip"><div><h2>Haydovchi va avtomobil biznesi<br/>uchun bitta platforma.</h2></div><p>BARAKA — Termiz haydovchilariga yoqilg‘i, servis, yuvish, ehtiyot qismlar va favqulodda yo‘l yordamini topish, bizneslarga esa o‘z xizmatlari va mahsulotlarini namoyish etish imkonini beruvchi raqamli platforma.</p></section>
     </main>
 
-    <footer><a className="brand" href="#"><span className="brand-mark">B</span><span>BARAKA<small>TERMIZ AVTO XIZMATLARI</small></span></a><span>© 2026 BARAKA</span>{sessionUser?.role==='admin'&&<button className="footer-auth" type="button" onClick={()=>setAdminOpen(true)}>Moderator paneli <ShieldCheck size={14}/></button>}{!isSupabaseConfigured&&<span className="footer-note">Demo yozuvlar real narx yoki tasdiqlangan biznes deb qabul qilinmasin.</span>}</footer>
+    <footer><a className="brand" href="#"><span className="brand-mark">B</span><span>BARAKA<small>Termiz avto xizmatlari</small></span></a><span>© 2026 BARAKA</span>{sessionUser?.role==='admin'&&<button className="footer-auth" type="button" onClick={()=>setAdminOpen(true)}>Moderator paneli <ShieldCheck size={14}/></button>}{!isSupabaseConfigured&&<span className="footer-note">Demo yozuvlar real narx yoki tasdiqlangan biznes deb qabul qilinmasin.</span>}<small className="credits">3D: <a href="https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept" target="_blank" rel="noreferrer">Car Concept</a>, © DGG, Eric Chadwick, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a></small></footer>
+
+    <nav className="bottom-nav" aria-label="Tezkor menyu">
+      <button type="button" onClick={()=>goToCatalog('all')}><Search size={21}/><span>Katalog</span></button>
+      <button type="button" onClick={()=>document.getElementById('map')?.scrollIntoView({behavior:'smooth'})}><MapPin size={21}/><span>Xarita</span></button>
+      <button type="button" onClick={openHelp}><LifeBuoy size={21}/><span>Yordam</span></button>
+      <button type="button" onClick={openCabinet}><Users size={21}/><span>{sessionUser?'Kabinet':'Kirish'}</span></button>
+    </nav>
 
     {appNotice&&<div className="app-notice" role="status"><ShieldCheck size={16}/><span>{appNotice}</span><button type="button" onClick={()=>setAppNotice('')} aria-label="Xabarni yopish"><X size={16}/></button></div>}
 
     {selected&&<Dialog className="detail-drawer" label={selected.name} modal={false} onClose={()=>{setSelected(null);setReviewMessage('');}}>
       <button className="drawer-close" onClick={()=>{setSelected(null);setReviewMessage('');}} aria-label="Yopish"><X/></button>
-      <div className="eyebrow">{selected.category==='parts'?'MAHSULOT / DO‘KON MA’LUMOTI':'XIZMAT MA’LUMOTI'}</div>
       <h2>{selected.name}</h2>
       {selected.imageUrl&&<img className="detail-image" src={selected.imageUrl} alt={selected.name}/>}
       {selected.providerName&&<p><Store size={15}/>{selected.providerName}{selected.branchName?' · '+selected.branchName:''}</p>}
@@ -1130,9 +1122,9 @@ function App() {
     </Dialog>}
 
     {authOpen&&<Dialog overlay="auth-overlay" className="auth-modal" label="Kirish yoki ro‘yxatdan o‘tish" onClose={()=>setAuthOpen(false)}>
-      <button className="auth-close" type="button" onClick={()=>setAuthOpen(false)} aria-label="Oynani yopish"><X size={19}/></button><div className="auth-brand"><span className="brand-mark">B</span><span>BARAKA<small>FOYDALANUVCHI KABINETI</small></span></div>
+      <button className="auth-close" type="button" onClick={()=>setAuthOpen(false)} aria-label="Oynani yopish"><X size={19}/></button><div className="auth-brand"><span className="brand-mark">B</span><span>BARAKA<small>Termiz avto xizmatlari</small></span></div>
       {authMode!=='verify'&&<div className="auth-tabs"><button type="button" className={authMode==='register'?'active':''} onClick={()=>{setAuthMode('register');setAuthMessage('');setCaptchaToken('');setCaptchaResetKey(current=>current+1);}}><UserPlus size={15}/> Ro‘yxatdan o‘tish</button><button type="button" className={authMode==='login'?'active':''} onClick={()=>{setAuthMode('login');setAuthMessage('');setCaptchaToken('');setCaptchaResetKey(current=>current+1);}}><LogIn size={15}/> Kirish</button></div>}
-      <div className="auth-heading"><div className="eyebrow">{authMode==='verify'?'SMS TASDIQLASH':authMode==='register'?'FOYDALANUVCHI TURINI TANLANG':'XUSH KELIBSIZ'}</div><h2 id="auth-title">{authMode==='verify'?'Telefon raqamini tasdiqlang':authMode==='register'?'BARAKA’ga qo‘shiling':isSupabaseConfigured?'BARAKA hisobingizga kiring':'Demo profilingizga kiring'}</h2><p>{authMode==='verify'?pendingOtpPhone+' raqamiga yuborilgan SMS kodini kiriting.':authMode==='register'?'Iste’molchi yoki biznes sifatida ro‘yxatdan o‘ting.':isSupabaseConfigured?'Telefon raqamingiz va parolingiz bilan kiring.':'Ushbu brauzerda oldin yaratilgan demo profilingizni tanlang.'}</p></div>
+      <div className="auth-heading"><h2 id="auth-title">{authMode==='verify'?'Telefon raqamini tasdiqlang':authMode==='register'?'BARAKA’ga qo‘shiling':isSupabaseConfigured?'BARAKA hisobingizga kiring':'Demo profilingizga kiring'}</h2><p>{authMode==='verify'?pendingOtpPhone+' raqamiga yuborilgan SMS kodini kiriting.':authMode==='register'?'Iste’molchi yoki biznes sifatida ro‘yxatdan o‘ting.':isSupabaseConfigured?'Telefon raqamingiz va parolingiz bilan kiring.':'Ushbu brauzerda oldin yaratilgan demo profilingizni tanlang.'}</p></div>
       <form className="auth-form" onSubmit={handleAuthSubmit}>
         {authMode==='verify'?<>
           <label>SMS tasdiqlash kodi<input name="otp" type="text" inputMode="numeric" pattern="[0-9]{6,8}" minLength={6} maxLength={8} placeholder="123456" autoComplete="one-time-code" required/></label>
@@ -1155,7 +1147,7 @@ function App() {
     </Dialog>}
 
     {providerPanelOpen&&sessionUser?.role==='provider'&&<Dialog overlay="provider-overlay" className="provider-modal" label="Biznes kabineti" onClose={()=>setProviderPanelOpen(false)}>
-      <button className="auth-close" type="button" onClick={()=>setProviderPanelOpen(false)} aria-label="Kabinetni yopish"><X size={19}/></button><div className="provider-kicker"><LayoutDashboard size={16}/> BIZNES KABINETI</div><h2 id="provider-title">{sessionUser.businessName}</h2><p className="provider-subtitle">{sessionUser.fullName} · {sessionUser.phone}</p>
+      <button className="auth-close" type="button" onClick={()=>setProviderPanelOpen(false)} aria-label="Kabinetni yopish"><X size={19}/></button><div className="provider-kicker"><LayoutDashboard size={16}/> Biznes kabineti</div><h2 id="provider-title">{sessionUser.businessName}</h2><p className="provider-subtitle">{sessionUser.fullName} · {sessionUser.phone}</p>
       <div className="provider-stats"><div><b>{myListings.length}</b><span>Xizmat / mahsulot</span></div><div><b>{myBookings.length}</b><span>Band qilish so‘rovi</span></div><div><b>{myReviews.length}</b><span>Mijoz fikri</span></div></div>
       <div className="provider-section-head"><div><b>Mening filiallarim va katalogim</b><span>Har bir manzilni alohida filial, mahsulot yoki xizmat sifatida kiriting.</span></div><button className="add-place-btn" type="button" onClick={()=>startAddService()}><Plus size={16}/> Yangi yozuv</button></div>
       <div className="provider-list">{myListings.length===0?<div className="provider-empty"><ClipboardList size={28}/><b>Hali yozuv qo‘shilmagan</b><span>Birinchi filial, xizmat yoki mahsulotingizni qo‘shing.</span></div>:myListings.map(item=><div className="provider-listing" key={item.id}><div className={'place-icon '+item.category}>{renderCategoryIcon(item)}</div><div className="provider-listing-info"><b>{item.name}</b><span>{item.type} · {item.branchName||'Filial'} · {item.address}</span><strong>{formatPrice(item.price,localeTag)} {item.priceUnit}</strong><small>{statusLabel(item.reviewStatus)}</small></div><button type="button" className="edit-listing-btn" onClick={()=>startAddService(item)} title="Tahrirlash"><Pencil size={15}/></button><button type="button" className="delete-listing-btn" onClick={()=>deleteListing(item.id)} title="O‘chirish"><Trash2 size={16}/></button><QuickPrice key={item.priceUpdatedAt||item.id} item={item} onSave={quickUpdateListing}/></div>)}</div>
@@ -1166,7 +1158,7 @@ function App() {
     </Dialog>}
 
     {serviceFormOpen&&sessionUser?.role==='provider'&&<Dialog overlay="add-place-overlay" className="add-place-modal extended-form-modal" label="Xizmat yoki mahsulot" onClose={()=>{setServiceFormOpen(false);setEditingListing(null);}}>
-      <button className="auth-close" type="button" onClick={()=>{setServiceFormOpen(false);setEditingListing(null);}} aria-label="Oynani yopish"><X size={19}/></button><div className="eyebrow">BIZNES KABINETI</div><h2 id="service-form-title">{editingListing?'Yozuvni tahrirlash':'Yangi xizmat yoki mahsulot'}</h2><p className="add-place-intro">{sessionUser.businessName} katalogiga filial, xizmat, yoqilg‘i yoki mahsulot kiriting.</p>
+      <button className="auth-close" type="button" onClick={()=>{setServiceFormOpen(false);setEditingListing(null);}} aria-label="Oynani yopish"><X size={19}/></button><h2 id="service-form-title">{editingListing?'Yozuvni tahrirlash':'Yangi xizmat yoki mahsulot'}</h2><p className="add-place-intro">{sessionUser.businessName} katalogiga filial, xizmat, yoqilg‘i yoki mahsulot kiriting.</p>
       <form className="add-place-form" onSubmit={handleServiceSubmit}>
         <label>Yo‘nalish<select name="category" defaultValue={editingListing?.category||sessionUser.businessKind||'service'}><option value="fuel">AYOQSH / yoqilg‘i</option><option value="service">Avtoservis</option><option value="wash">Avtoyuvish</option><option value="parts">Avto ehtiyot qismlar do‘koni / mahsulot</option></select></label>
         <label>{editingListing?.category==='parts'?'Mahsulot nomi':'Xizmat / shoxobcha / mahsulot nomi'}<input name="serviceName" type="text" defaultValue={editingListing?.name||''} placeholder="Masalan, 5W-30 motor moyi yoki moy almashtirish" maxLength="90" required/></label>
@@ -1197,17 +1189,17 @@ function App() {
       </form>
     </Dialog>}
 
-    {customerPanelOpen&&sessionUser?.role==='consumer'&&<Dialog overlay="simple-overlay" className="simple-modal notification-modal" label="Buyurtmalarim" onClose={()=>setCustomerPanelOpen(false)}><button className="auth-close" type="button" aria-label="Yopish" onClick={()=>setCustomerPanelOpen(false)}><X size={19}/></button><div className="eyebrow">MIJOZ KABINETI</div><h2>Buyurtmalarim</h2><p>Servis va boshqa xizmatlar bo‘yicha yuborgan so‘rovlaringiz va holatlari.</p><div className="notification-list">{bookings.length===0?<div className="provider-empty compact"><ClipboardList size={24}/><b>Hali buyurtma yo‘q</b><span>Katalogdan xizmat tanlab, oldindan band qilishingiz mumkin.</span></div>:bookings.map(item=><div className="customer-booking-item" key={item.id}><div className="customer-booking-head"><b>{item.listingName}</b><span className={'booking-status status-'+item.status}>{({new:'Yangi',confirmed:'Tasdiqlandi',completed:'Bajarildi',cancelled:'Bekor qilindi'})[item.status]||item.status}</span></div><p><CalendarClock size={13}/>{item.requestedTime?new Date(item.requestedTime).toLocaleString(localeTag):'Vaqt belgilanmagan'}</p>{item.providerName&&<p><Store size={13}/>{item.providerName}</p>}{item.providerPhone&&<p><Phone size={13}/><a href={'tel:'+item.providerPhone}>{item.providerPhone}</a></p>}{item.note&&<small>{item.note}</small>}{['new','confirmed'].includes(item.status)&&<button className="cancel-add-btn" type="button" onClick={()=>updateBookingStatus(item.id,'cancelled')}>Buyurtmani bekor qilish</button>}</div>)}</div><button className="cancel-add-btn" onClick={()=>setCustomerPanelOpen(false)}>Yopish</button></Dialog>}
+    {customerPanelOpen&&sessionUser?.role==='consumer'&&<Dialog overlay="simple-overlay" className="simple-modal notification-modal" label="Buyurtmalarim" onClose={()=>setCustomerPanelOpen(false)}><button className="auth-close" type="button" aria-label="Yopish" onClick={()=>setCustomerPanelOpen(false)}><X size={19}/></button><h2>Buyurtmalarim</h2><p>Servis va boshqa xizmatlar bo‘yicha yuborgan so‘rovlaringiz va holatlari.</p><div className="notification-list">{bookings.length===0?<div className="provider-empty compact"><ClipboardList size={24}/><b>Hali buyurtma yo‘q</b><span>Katalogdan xizmat tanlab, oldindan band qilishingiz mumkin.</span></div>:bookings.map(item=><div className="customer-booking-item" key={item.id}><div className="customer-booking-head"><b>{item.listingName}</b><span className={'booking-status status-'+item.status}>{({new:'Yangi',confirmed:'Tasdiqlandi',completed:'Bajarildi',cancelled:'Bekor qilindi'})[item.status]||item.status}</span></div><p><CalendarClock size={13}/>{item.requestedTime?new Date(item.requestedTime).toLocaleString(localeTag):'Vaqt belgilanmagan'}</p>{item.providerName&&<p><Store size={13}/>{item.providerName}</p>}{item.providerPhone&&<p><Phone size={13}/><a href={'tel:'+item.providerPhone}>{item.providerPhone}</a></p>}{item.note&&<small>{item.note}</small>}{['new','confirmed'].includes(item.status)&&<button className="cancel-add-btn" type="button" onClick={()=>updateBookingStatus(item.id,'cancelled')}>Buyurtmani bekor qilish</button>}</div>)}</div><button className="cancel-add-btn" onClick={()=>setCustomerPanelOpen(false)}>Yopish</button></Dialog>}
 
-    {bookingOpen&&selected&&<Dialog overlay="simple-overlay" className="simple-modal" label="Oldindan band qilish" onClose={()=>setBookingOpen(false)}><button className="auth-close" type="button" aria-label="Yopish" onClick={()=>setBookingOpen(false)}><X size={19}/></button><div className="eyebrow">OLDINDAN BAND QILISH</div><h2>{selected.name}</h2><p>{isSupabaseConfigured?'Qulay vaqtni tanlang. Biznes so‘rovni tasdiqlagach, sizga xabar keladi.':'Qulay vaqtni kiriting. Demo so‘rov hozircha faqat ushbu brauzerda saqlanadi.'}</p><form className="simple-form" onSubmit={requestBooking}><label>Istalgan sana va vaqt<input name="requestedTime" type="datetime-local" min={new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16)} max={new Date(Date.now()+180*24*60*60*1000-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16)} required/></label><label>Izoh<textarea name="note" rows="3" placeholder="Avtomobil modeli yoki kerakli xizmat..."/></label>{bookingMessage&&<div className="auth-message" role="alert">{bookingMessage}</div>}<button className="auth-submit" type="submit"><CalendarClock size={16}/> So‘rov yaratish</button></form></Dialog>}
+    {bookingOpen&&selected&&<Dialog overlay="simple-overlay" className="simple-modal" label="Oldindan band qilish" onClose={()=>setBookingOpen(false)}><button className="auth-close" type="button" aria-label="Yopish" onClick={()=>setBookingOpen(false)}><X size={19}/></button><h2>{selected.name}</h2><p>{isSupabaseConfigured?'Qulay vaqtni tanlang. Biznes so‘rovni tasdiqlagach, sizga xabar keladi.':'Qulay vaqtni kiriting. Demo so‘rov hozircha faqat ushbu brauzerda saqlanadi.'}</p><form className="simple-form" onSubmit={requestBooking}><label>Istalgan sana va vaqt<input name="requestedTime" type="datetime-local" min={new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16)} max={new Date(Date.now()+180*24*60*60*1000-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16)} required/></label><label>Izoh<textarea name="note" rows="3" placeholder="Avtomobil modeli yoki kerakli xizmat..."/></label>{bookingMessage&&<div className="auth-message" role="alert">{bookingMessage}</div>}<button className="auth-submit" type="submit"><CalendarClock size={16}/> So‘rov yaratish</button></form></Dialog>}
 
-    {reportOpen&&selected&&<Dialog overlay="simple-overlay" className="simple-modal" label="Shikoyat yuborish" onClose={()=>setReportOpen(false)}><button className="auth-close" type="button" aria-label="Yopish" onClick={()=>setReportOpen(false)}><X size={19}/></button><div className="eyebrow">MODERATSIYA</div><h2>Shikoyat yuborish</h2><p>{selected.name} bo‘yicha noto‘g‘ri narx, manzil, mavjudlik yoki boshqa muammoni ko‘rsating.</p><form className="simple-form" onSubmit={submitReport}><label>Shikoyat sababi<select name="reportReason">{reportReasons.map(reason=><option key={reason} value={reason}>{reason}</option>)}</select></label><label>Izoh<textarea name="reportNote" rows="3" placeholder="Muammoni qisqacha tushuntiring..."/></label><button className="auth-submit" type="submit"><Send size={16}/> Shikoyatni yuborish</button></form></Dialog>}
+    {reportOpen&&selected&&<Dialog overlay="simple-overlay" className="simple-modal" label="Shikoyat yuborish" onClose={()=>setReportOpen(false)}><button className="auth-close" type="button" aria-label="Yopish" onClick={()=>setReportOpen(false)}><X size={19}/></button><h2>Shikoyat yuborish</h2><p>{selected.name} bo‘yicha noto‘g‘ri narx, manzil, mavjudlik yoki boshqa muammoni ko‘rsating.</p><form className="simple-form" onSubmit={submitReport}><label>Shikoyat sababi<select name="reportReason">{reportReasons.map(reason=><option key={reason} value={reason}>{reason}</option>)}</select></label><label>Izoh<textarea name="reportNote" rows="3" placeholder="Muammoni qisqacha tushuntiring..."/></label><button className="auth-submit" type="submit"><Send size={16}/> Shikoyatni yuborish</button></form></Dialog>}
 
-    {helpOpen&&<Dialog overlay="simple-overlay" className="simple-modal" label="Yo‘l yordami" onClose={()=>setHelpOpen(false)}><button className="auth-close" type="button" aria-label="Yopish" onClick={()=>setHelpOpen(false)}><X size={19}/></button><div className="eyebrow">YO‘L YORDAMI</div><h2>Qanday yordam kerak?</h2><p>{isSupabaseConfigured?'So‘rovni to‘ldiring. Moderator uni ko‘rib, siz bilan bog‘lanadi. Bu tezkor xizmat emas.':'So‘rovni to‘ldiring. Hozircha u demo qurilmada qayd etiladi, dispetcherga yuborilmaydi.'}</p><div className="emergency-note" role="note"><AlertTriangle size={18}/><span>Jarohat yoki xavf bo‘lsa, darhol qo‘ng‘iroq qiling:</span><a href="tel:103">103</a><a href="tel:102">102</a></div><form className="simple-form" onSubmit={submitHelpRequest}><label>Yordam turi<select name="helpType">{helpTypes.map(type=><option key={type} value={type}>{type}</option>)}</select></label><label>Telefon raqami<input name="helpPhone" type="tel" defaultValue={sessionUser?.phone||''} placeholder="+998 90 123 45 67" required/></label><label>Manzil yoki mo‘ljal<input name="helpAddress" type="text" placeholder="Yo‘l, ko‘cha yoki mo‘ljal"/></label><button type="button" className="nearby-btn location-help-btn" onClick={()=>requestLocation('help')}><LocateFixed size={15}/> {helpLocation?'Joylashuv biriktirildi':'Joylashuvni biriktirish'}</button><label>Izoh<textarea name="helpNote" rows="2" placeholder="Avtomobil modeli va muammo..."/></label><button className="auth-submit" type="submit"><Send size={16}/> {isSupabaseConfigured?'So‘rov yuborish':'Demo so‘rovni qayd etish'}</button></form></Dialog>}
+    {helpOpen&&<Dialog overlay="simple-overlay" className="simple-modal" label="Yo‘l yordami" onClose={()=>setHelpOpen(false)}><button className="auth-close" type="button" aria-label="Yopish" onClick={()=>setHelpOpen(false)}><X size={19}/></button><h2>Qanday yordam kerak?</h2><p>{isSupabaseConfigured?'So‘rovni to‘ldiring. Moderator uni ko‘rib, siz bilan bog‘lanadi. Bu tezkor xizmat emas.':'So‘rovni to‘ldiring. Hozircha u demo qurilmada qayd etiladi, dispetcherga yuborilmaydi.'}</p><div className="emergency-note" role="note"><AlertTriangle size={18}/><span>Jarohat yoki xavf bo‘lsa, darhol qo‘ng‘iroq qiling:</span><a href="tel:103">103</a><a href="tel:102">102</a></div><form className="simple-form" onSubmit={submitHelpRequest}><label>Yordam turi<select name="helpType">{helpTypes.map(type=><option key={type} value={type}>{type}</option>)}</select></label><label>Telefon raqami<input name="helpPhone" type="tel" defaultValue={sessionUser?.phone||''} placeholder="+998 90 123 45 67" required/></label><label>Manzil yoki mo‘ljal<input name="helpAddress" type="text" placeholder="Yo‘l, ko‘cha yoki mo‘ljal"/></label><button type="button" className="nearby-btn location-help-btn" onClick={()=>requestLocation('help')}><LocateFixed size={15}/> {helpLocation?'Joylashuv biriktirildi':'Joylashuvni biriktirish'}</button><label>Izoh<textarea name="helpNote" rows="2" placeholder="Avtomobil modeli va muammo..."/></label><button className="auth-submit" type="submit"><Send size={16}/> {isSupabaseConfigured?'So‘rov yuborish':'Demo so‘rovni qayd etish'}</button></form></Dialog>}
 
-    {notificationOpen&&<Dialog overlay="simple-overlay" className="simple-modal notification-modal" label="Bildirishnomalar" onClose={()=>setNotificationOpen(false)}><button className="auth-close" type="button" aria-label="Yopish" onClick={()=>setNotificationOpen(false)}><X size={19}/></button><div className="eyebrow">BILDIRISHNOMALAR</div><h2>Yangiliklar va kuzatuvlar</h2><div className="notification-list">{notifications.length===0?<div className="provider-empty compact">Hozircha bildirishnoma yo‘q.</div>:notifications.map(item=><div className={'notification-item '+(item.read?'read':'')} key={item.id}><span><Bell size={15}/></span><div><b>{item.title}</b><p>{item.message}</p><small>{new Date(item.createdAt).toLocaleString(localeTag)}</small></div></div>)}</div><button className="cancel-add-btn" onClick={async()=>{if(isSupabaseConfigured&&sessionUser?.id){try{await markNotificationsRead(sessionUser.id);}catch(error){setAppNotice('Bildirishnomalarni yangilashda xato: '+error.message);}}setNotifications(current=>current.map(item=>({...item,read:true})));setNotificationOpen(false);}}>Barchasini o‘qilgan deb belgilash</button></Dialog>}
+    {notificationOpen&&<Dialog overlay="simple-overlay" className="simple-modal notification-modal" label="Bildirishnomalar" onClose={()=>setNotificationOpen(false)}><button className="auth-close" type="button" aria-label="Yopish" onClick={()=>setNotificationOpen(false)}><X size={19}/></button><h2>Yangiliklar va kuzatuvlar</h2><div className="notification-list">{notifications.length===0?<div className="provider-empty compact">Hozircha bildirishnoma yo‘q.</div>:notifications.map(item=><div className={'notification-item '+(item.read?'read':'')} key={item.id}><span><Bell size={15}/></span><div><b>{item.title}</b><p>{item.message}</p><small>{new Date(item.createdAt).toLocaleString(localeTag)}</small></div></div>)}</div><button className="cancel-add-btn" onClick={async()=>{if(isSupabaseConfigured&&sessionUser?.id){try{await markNotificationsRead(sessionUser.id);}catch(error){setAppNotice('Bildirishnomalarni yangilashda xato: '+error.message);}}setNotifications(current=>current.map(item=>({...item,read:true})));setNotificationOpen(false);}}>Barchasini o‘qilgan deb belgilash</button></Dialog>}
 
-    {adminOpen&&sessionUser?.role==='admin'&&<Dialog overlay="provider-overlay" className="provider-modal admin-modal" label="Moderator paneli" onClose={()=>setAdminOpen(false)}><button className="auth-close" type="button" aria-label="Yopish" onClick={()=>setAdminOpen(false)}><X size={19}/></button><div className="provider-kicker"><ShieldCheck size={16}/> MODERATOR PANELI</div><h2 id="admin-title">Platforma nazorati</h2><p className="provider-subtitle">{isSupabaseConfigured?'Supabase administrator huquqi va RLS bilan himoyalangan.':'Demo panel: moderator yozuvlari faqat shu brauzerda saqlanadi.'}</p><div className="provider-stats"><div><b>{pendingBusinesses.length}</b><span>Biznes tasdig‘i</span></div><div><b>{pendingListings.length}</b><span>Yangi e’lon</span></div><div><b>{pendingReviews.length}</b><span>Tekshirilmagan fikr</span></div></div>
+    {adminOpen&&sessionUser?.role==='admin'&&<Dialog overlay="provider-overlay" className="provider-modal admin-modal" label="Moderator paneli" onClose={()=>setAdminOpen(false)}><button className="auth-close" type="button" aria-label="Yopish" onClick={()=>setAdminOpen(false)}><X size={19}/></button><div className="provider-kicker"><ShieldCheck size={16}/> Moderator paneli</div><h2 id="admin-title">Platforma nazorati</h2><p className="provider-subtitle">{isSupabaseConfigured?'Supabase administrator huquqi va RLS bilan himoyalangan.':'Demo panel: moderator yozuvlari faqat shu brauzerda saqlanadi.'}</p><div className="provider-stats"><div><b>{pendingBusinesses.length}</b><span>Biznes tasdig‘i</span></div><div><b>{pendingListings.length}</b><span>Yangi e’lon</span></div><div><b>{pendingReviews.length}</b><span>Tekshirilmagan fikr</span></div></div>
       <div className="provider-section-head"><div><b>Biznes egalarini tasdiqlash</b><span>Faqat tasdiqlangan bizneslarning e’lonlari ommaviy katalogda ko‘rinadi.</span></div></div><div className="provider-list">{adminBusinesses.length===0?<div className="provider-empty compact">Kutilayotgan biznes arizasi yo‘q.</div>:adminBusinesses.map(item=><div className="moderation-row" key={item.id}><div><b>{item.name}</b><span>{item.address} · {item.phone}</span><small>{statusLabel(item.status)}</small></div><div><button className="moderate-approve" disabled={item.status==='approved'} onClick={()=>moderateBusiness(item.id,true)}><Check size={14}/> Tasdiqlash</button><button className="moderate-reject" disabled={item.status==='rejected'} onClick={()=>moderateBusiness(item.id,false)}><CircleX size={14}/> Rad etish</button></div></div>)}</div>
       <div className="provider-section-head"><div><b>Biznes va mahsulotlar moderatsiyasi</b><span>Yozuvni tasdiqlang yoki rad eting.</span></div></div><div className="provider-list">{moderationListings.length===0?<div className="provider-empty compact">Yangi yozuvlar yo‘q.</div>:moderationListings.map(item=><div className="moderation-row" key={item.id}><div><b>{item.name}</b><span>{item.type} · {item.providerName} · {item.address}</span><small>{statusLabel(item.reviewStatus)}</small></div><div><button className="moderate-approve" onClick={()=>moderateListing(item.id,true)}><Check size={14}/> Tasdiqlash</button><button className="moderate-reject" onClick={()=>moderateListing(item.id,false)}><CircleX size={14}/> Rad etish</button></div></div>)}</div>
       <div className="provider-section-head booking-head"><div><b>Mijoz fikrlari</b><span>Tasdiqlangan fikrlar reytingda hisoblanadi.</span></div></div><div className="provider-list">{moderationReviews.length===0?<div className="provider-empty compact">Fikrlar yo‘q.</div>:moderationReviews.map(item=><div className="moderation-row" key={item.id}><div><b>{item.listingName} · {item.rating}/5</b><span>{item.customerName}: {item.message||'Izohsiz'}</span><small>{statusLabel(item.status)}</small></div><div><button className="moderate-approve" onClick={()=>moderateReview(item.id,true)}><Check size={14}/> Tasdiqlash</button><button className="moderate-reject" onClick={()=>moderateReview(item.id,false)}><CircleX size={14}/> Rad etish</button></div></div>)}</div>

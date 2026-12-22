@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { compareDistance, comparePrices, describeAge, formatDistance, haversine, isInStock, matchesSearch } from './catalog.js';
+import { cheapestFuel, compareDistance, comparePrices, describeAge, formatDistance, haversine, isInStock, matchesSearch } from './catalog.js';
 
 const station = { name: 'Oltin Yo‘l AYOQSH', category: 'fuel', address: 'Termiz shahri', fuel: 'AI-95', availability: 'available', price: 11000 };
 const service = { name: 'Termiz Avto Servis', type: 'Avtoservis', category: 'service', address: 'Termiz shahri' };
@@ -42,6 +42,15 @@ describe('sorting and stock', () => {
     expect(formatDistance(0.42)).toBe('420 m');
     expect(formatDistance(3.14)).toBe('3.1 km');
     expect(formatDistance(Infinity)).toBe('');
+  });
+});
+
+describe('price board', () => {
+  const offer = (price, more) => ({ category: 'fuel', fuel: 'AI-92', priceUnit: 'so‘m/litr', availability: 'available', price, ...more });
+  it('shows the cheapest offer that is in stock and priced per litre', () => {
+    const places = [offer(9000, { availability: 'out' }), offer(100, { priceUnit: 'so‘m' }), offer(11000), offer(10500, { availability: 'limited' })];
+    expect(cheapestFuel(places, 'AI-92').price).toBe(10500);
+    expect(cheapestFuel(places, 'AI-95')).toBe(null);
   });
 });
 

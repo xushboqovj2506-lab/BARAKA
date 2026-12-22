@@ -1,6 +1,21 @@
 // Texts added after the first dictionary: [Uzbek, Russian, English].
 export const EXTRA_ROWS = [
   // Home page and catalog
+  ['Termiz avto xizmatlari', 'Автоуслуги Термеза', 'Termiz auto services'],
+  ['Xayrli tong, Termiz!', 'Доброе утро, Термез!', 'Good morning, Termiz!'],
+  ['Xayrli kun, Termiz!', 'Добрый день, Термез!', 'Good afternoon, Termiz!'],
+  ['Xayrli kech, Termiz!', 'Добрый вечер, Термез!', 'Good evening, Termiz!'],
+  ['Eng arzon yoqilg‘i narxlari', 'Самые низкие цены на топливо', 'Lowest fuel prices'],
+  ['Eng arzon narx', 'Самая низкая цена', 'Lowest price'],
+  ['Ma’lumot yo‘q', 'Нет данных', 'No data'],
+  ['Namunaviy narxlar', 'Цены условные', 'Sample prices'],
+  ['Narxni bosing, joyini ko‘rsatamiz', 'Нажмите на цену, и мы покажем место', 'Tap a price to see the place'],
+  ['Tungi ko‘rinish', 'Тёмная тема', 'Dark theme'],
+  ['Yorug‘ ko‘rinish', 'Светлая тема', 'Light theme'],
+  ['Tezkor menyu', 'Быстрое меню', 'Quick menu'],
+  ['Yordam', 'Помощь', 'Help'],
+  ['Biznesingiz bormi?', 'У вас есть бизнес?', 'Do you run a business?'],
+  ['AYOQSH, servis, avtoyuvish yoki do‘kon egasimisiz? Narx va mavjudlikni telefoningizdan yangilang, haydovchilar sizni xaritada topsin.', 'У вас АЗС, сервис, мойка или магазин? Обновляйте цены и наличие с телефона, и водители найдут вас на карте.', 'Own a gas station, repair shop, car wash or store? Update prices and stock from your phone and let drivers find you on the map.'],
   ['Yoqilg‘i bormi?', 'Есть ли топливо?', 'Is there fuel?'],
   ['Narxi qancha?', 'Сколько стоит?', 'What does it cost?'],
   ['Termizdagi AYOQSH narxlari va yoqilg‘i mavjudligini bir joyda solishtiring. Servis, avtoyuvish va ehtiyot qismlar ham shu yerda.', 'Сравнивайте цены и наличие топлива на АЗС Термеза в одном месте. Здесь же сервисы, автомойки и запчасти.', 'Compare fuel prices and availability at Termiz gas stations in one place. Repair shops, car washes and parts are here too.'],
