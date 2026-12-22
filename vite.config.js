@@ -3,6 +3,6 @@ import react from '@vitejs/plugin-react';
 
 export default defineConfig({
   plugins: [react()],
-  base: '/BARAKA/',
+  base: process.env.GITHUB_PAGES === 'true' ? '/BARAKA/' : '/',
   server: { host: '0.0.0.0' }
 });
