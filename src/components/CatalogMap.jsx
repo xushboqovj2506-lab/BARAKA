@@ -29,7 +29,7 @@ export default function CatalogMap({ places, center, userLocation, onSelect }) {
         <Marker
           key={place.id}
           position={[Number(place.lat), Number(place.lng)]}
-          icon={placeIcon}
+          icon={placeIcon(place)}
           alt={place.name}
           eventHandlers={{ click: () => onSelect(place) }}
         >

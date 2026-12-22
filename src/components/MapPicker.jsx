@@ -19,7 +19,7 @@ export default function MapPicker({ coords, onPick, onLocate }) {
         <MapContainer center={coords ? [coords.lat, coords.lng] : TERMIZ_CENTER} zoom={13} scrollWheelZoom>
           <TileLayer attribution={TILE_CREDIT} url={TILE_URL} />
           <ClickPicker onPick={onPick} />
-          {coords && <Marker position={[coords.lat, coords.lng]} icon={placeIcon} />}
+          {coords && <Marker position={[coords.lat, coords.lng]} icon={placeIcon()} />}
         </MapContainer>
       </div>
       <div className={'coordinates-status ' + (coords ? 'is-set' : '')}>
