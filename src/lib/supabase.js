@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 const env=import.meta.env || {};
 export const supabaseUrl=String(env.VITE_SUPABASE_URL||'').trim();
 export const supabaseAnonKey=String(env.VITE_SUPABASE_ANON_KEY||'').trim();
+export const turnstileSiteKey=String(env.VITE_TURNSTILE_SITE_KEY||'').trim();
 
 export const isSupabaseConfigured=Boolean(
   supabaseUrl &&
