@@ -2713,7 +2713,7 @@ const SOURCE_ATTRIBUTES = new WeakMap();
 const LAST_ATTRIBUTES = new WeakMap();
 
 function normalize(value) {
-  return String(value ?? '').replace(/\\s+/g,' ').trim();
+  return String(value ?? '').replace(/\s+/g,' ').trim();
 }
 
 const REVERSE = Object.fromEntries(['ru','en','kk','tg','tk','ky','ps'].map(code => [code, new Map(ROWS.map(([source,...translated]) => [normalize(translated[['ru','en','kk','tg','tk','ky','ps'].indexOf(code)]), source]))]));
@@ -2739,7 +2739,7 @@ function localizeTextNode(node, language) {
     SOURCE_TEXT.set(node, source);
   }
   const leading = source.match(/^\\s*/)?.[0] || '';
-  const trailing = source.match(/\\s*$/)?.[0] || '';
+  const trailing = source.match(/\s*$/)?.[0] || '';
   const core = source.slice(leading.length, source.length-trailing.length || undefined);
   const translated = leading + translateText(core, language) + trailing;
   if (node.nodeValue !== translated) node.nodeValue = translated;
