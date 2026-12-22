@@ -359,7 +359,7 @@ function App() {
     return()=>{cancelled=true;};
   },[providerListings,sessionUser?.id]);
   const openAuth = (mode='register') => {
-    setAuthMode(mode); setRegistrationRole('consumer'); setAuthMessage(''); setPendingOtpPhone(''); setCaptchaToken(''); setAuthOpen(true); setMenuOpen(false);
+    setAuthMode(mode); setRegistrationRole('consumer'); setAuthMessage(''); setPendingOtpPhone(''); setCaptchaToken(''); setCaptchaResetKey(current=>current+1); setAuthOpen(true); setMenuOpen(false);
   };
   const openProviderPanel = () => { setProviderPanelOpen(true); setMenuOpen(false); };
   const signOut = async () => {
@@ -1082,26 +1082,26 @@ function App() {
 
     {authOpen&&<div className="auth-overlay" onMouseDown={e=>{if(e.target===e.currentTarget)setAuthOpen(false);}}><section className="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-title">
       <button className="auth-close" type="button" onClick={()=>setAuthOpen(false)} aria-label="Oynani yopish"><X size={19}/></button><div className="auth-brand"><span className="brand-mark">B</span><span>BARAKA<small>FOYDALANUVCHI KABINETI</small></span></div>
-      {authMode!=='verify'&&<div className="auth-tabs"><button type="button" className={authMode==='register'?'active':''} onClick={()=>{setAuthMode('register');setAuthMessage('');setCaptchaToken('');}}><UserPlus size={15}/> Ro‘yxatdan o‘tish</button><button type="button" className={authMode==='login'?'active':''} onClick={()=>{setAuthMode('login');setAuthMessage('');setCaptchaToken('');}}><LogIn size={15}/> Kirish</button></div>}
+      {authMode!=='verify'&&<div className="auth-tabs"><button type="button" className={authMode==='register'?'active':''} onClick={()=>{setAuthMode('register');setAuthMessage('');setCaptchaToken('');setCaptchaResetKey(current=>current+1);}}><UserPlus size={15}/> Ro‘yxatdan o‘tish</button><button type="button" className={authMode==='login'?'active':''} onClick={()=>{setAuthMode('login');setAuthMessage('');setCaptchaToken('');setCaptchaResetKey(current=>current+1);}}><LogIn size={15}/> Kirish</button></div>}
       <div className="auth-heading"><div className="eyebrow">{authMode==='verify'?'SMS TASDIQLASH':authMode==='register'?'FOYDALANUVCHI TURINI TANLANG':'XUSH KELIBSIZ'}</div><h2 id="auth-title">{authMode==='verify'?'Telefon raqamini tasdiqlang':authMode==='register'?'BARAKA’ga qo‘shiling':isSupabaseConfigured?'BARAKA hisobingizga kiring':'Demo profilingizga kiring'}</h2><p>{authMode==='verify'?pendingOtpPhone+' raqamiga yuborilgan SMS kodini kiriting.':authMode==='register'?'Iste’molchi yoki biznes sifatida ro‘yxatdan o‘ting.':isSupabaseConfigured?'Telefon raqamingiz va parolingiz bilan kiring.':'Ushbu brauzerda oldin yaratilgan demo profilingizni tanlang.'}</p></div>
       <form className="auth-form" onSubmit={handleAuthSubmit}>
         {authMode==='verify'?<>
           <label>SMS tasdiqlash kodi<input name="otp" type="text" inputMode="numeric" pattern="[0-9]{6,8}" minLength={6} maxLength={8} placeholder="123456" autoComplete="one-time-code" required/></label>
           <button className="auth-submit" type="submit" disabled={authBusy}>{authBusy?'Tekshirilmoqda...':'Telefonni tasdiqlash'} <ArrowUpRight size={17}/></button>
-          <button className="cancel-add-btn" type="button" onClick={()=>{setAuthMode('register');setAuthMessage('');setPendingOtpPhone('');}}>Ro‘yxatdan o‘tishga qaytish</button>
+          <button className="cancel-add-btn" type="button" onClick={()=>{setAuthMode('register');setAuthMessage('');setPendingOtpPhone('');setCaptchaToken('');setCaptchaResetKey(current=>current+1);}}>Ro‘yxatdan o‘tishga qaytish</button>
         </>:<>
           {authMode==='register'&&<><label>Foydalanuvchi turi<select name="role" className="role-select" value={registrationRole} onChange={event=>setRegistrationRole(event.target.value)}><option value="consumer">Xizmat iste’molchisi</option><option value="provider">Biznes / xizmat taqdim etuvchi</option></select></label><label>Ism va familiya<input name="fullName" type="text" placeholder="Masalan, Ali Valiyev" autoComplete="name" minLength={3} maxLength={80} required/></label>
             {registrationRole==='provider'&&<><label>Biznes yoki do‘kon nomi<input name="businessName" type="text" placeholder="Masalan, Termiz Avto Ehtiyot Qismlari" minLength={2} maxLength={100} required/></label><label>Asosiy manzil<input name="businessAddress" type="text" placeholder="Termiz shahri, ko‘cha, mo‘ljal" minLength={5} maxLength={150} required/></label><label>Biznes yo‘nalishi<select name="businessKind"><option value="service">Avtoservis</option><option value="wash">Avtoyuvish</option><option value="fuel">AYOQSH</option><option value="parts">Ehtiyot qismlar / aksessuarlar do‘koni</option></select></label></>}
           </>}
           <label>Telefon raqami<input name="phone" type="tel" placeholder="+998 90 123 45 67" autoComplete="tel" pattern="[+0-9 ()-]{9,20}" required/></label><label>Parol<input name="password" type="password" placeholder="Kamida 8 ta belgi" autoComplete={authMode==='register'?'new-password':'current-password'} minLength={8} maxLength={72} required/></label>
           {authMode==='register'&&<label>Parolni takrorlang<input name="passwordConfirm" type="password" placeholder="Parolni qayta kiriting" autoComplete="new-password" minLength={8} maxLength={72} required/></label>}
+          {isSupabaseConfigured&&turnstileSiteKey&&<div className="turnstile-frame"><TurnstileWidget key={captchaResetKey} siteKey={turnstileSiteKey} onToken={setCaptchaToken}/></div>}
           <button className="auth-submit" type="submit" disabled={authBusy}>{authBusy?'Tekshirilmoqda...':authMode==='register'?(isSupabaseConfigured?'SMS kod yuborish':'Demo profil yaratish'):(isSupabaseConfigured?'Kirish':'Demo profilga kirish')} <ArrowUpRight size={17}/></button>
         </>}
-        {authMode!=='verify'&&isSupabaseConfigured&&turnstileSiteKey&&<div className="turnstile-frame"><TurnstileWidget key={captchaResetKey} siteKey={turnstileSiteKey} onToken={setCaptchaToken}/></div>}
       </form>
       {authMessage&&<div className="auth-message" role="status">{authMessage}</div>}
       <div className="auth-notice"><ShieldCheck size={16}/><span>{isSupabaseConfigured?'Supabase autentifikatsiyasi yoqilgan. Telefon SMS kodi bilan tasdiqlanadi; ma’lumotlar bazasi RLS orqali himoyalanadi.':'Demo rejimi: parol serverda tekshirilmaydi va saqlanmaydi. Hisob va yozuvlar faqat ushbu brauzerda saqlanadi. Haqiqiy login uchun .env sozlamalariga Supabase URL va public anon key kiriting.'}</span></div>
-      {authMode!=='verify'&&<p className="auth-switch">{authMode==='register'?'Profilingiz bormi?':'Yangi foydalanuvchimisiz?'} <button type="button" onClick={()=>{setAuthMode(authMode==='register'?'login':'register');setAuthMessage('');setCaptchaToken('');}}>{authMode==='register'?'Kirish':'Ro‘yxatdan o‘tish'}</button></p>}
+      {authMode!=='verify'&&<p className="auth-switch">{authMode==='register'?'Profilingiz bormi?':'Yangi foydalanuvchimisiz?'} <button type="button" onClick={()=>{setAuthMode(authMode==='register'?'login':'register');setAuthMessage('');setCaptchaToken('');setCaptchaResetKey(current=>current+1);}}>{authMode==='register'?'Kirish':'Ro‘yxatdan o‘tish'}</button></p>}
     </section></div>}
 
     {providerPanelOpen&&sessionUser?.role==='provider'&&<div className="provider-overlay" onMouseDown={e=>{if(e.target===e.currentTarget)setProviderPanelOpen(false);}}><section className="provider-modal" role="dialog" aria-modal="true" aria-labelledby="provider-title">
