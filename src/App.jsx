@@ -910,17 +910,55 @@ function App() {
     </div>}
 
     <main>
-      <section className="hero">
+      <section className="hero hero-3d">
         <div className="hero-copy">
-          <div className="eyebrow"><span/> TERMIZ HAYDOVCHILARI UCHUN</div>
-          <h1>Yo‘lingizdagi<br/><em>barcha qulaylik — BARAKA.</em></h1>
-          <p>Yoqilg‘i, avtoservis, avtoyuvish, ehtiyot qismlar va avtomobil aksessuarlari — barchasi bitta platformada.</p>
-          <div className="hero-buttons"><a className="primary-btn" href="#services">Katalogni ko‘rish <ArrowUpRight size={17}/></a><button className="secondary-btn" type="button" onClick={()=>{setHelpLocation(null);setHelpOpen(true);}}><LifeBuoy size={16}/> Yo‘lda yordam kerakmi?</button></div>
-          <div className="hero-stats"><div><b>5</b><span>Yo‘nalish</span></div><div><b>Termiz</b><span>Asosiy hudud</span></div><div><b>24/7</b><span>Qidiruv imkoniyati</span></div></div>
+          <div className="eyebrow"><span/> TERMIZ · SMART AUTO UNIVERSE</div>
+          <h1>Avto olam<br/><em>yangi o‘lchamda.</em></h1>
+          <p>Yoqilg‘i, servis, avtoyuvish va ehtiyot qismlar. Termizdagi avtomobil xizmatlarini bitta zamonaviy makonda toping.</p>
+          <div className="hero-buttons"><a className="primary-btn" href="#services">Katalogga sho‘ng‘ish <ArrowUpRight size={17}/></a><button className="secondary-btn" type="button" onClick={()=>{setHelpLocation(null);setHelpOpen(true);}}><LifeBuoy size={16}/> Yo‘lda yordam kerakmi?</button></div>
+          <div className="hero-stats"><div><b>05</b><span>Avto yo‘nalish</span></div><div><b>TER</b><span>Termiz shahri</span></div><div><b>01</b><span>Yagona platforma</span></div></div>
         </div>
-        <div className="hero-art"><div className="orbit orbit-one"/><div className="orbit orbit-two"/>
-          <div className="road-card"><div className="road-top"><span>BARAKA MAP</span><MapPin size={17}/></div><div className="road-lines"><i/><i/><i/></div><div className="road-pin pin-a"><Fuel size={17}/></div><div className="road-pin pin-b"><Wrench size={17}/></div><div className="road-pin pin-c"><ShoppingBag size={17}/></div><div className="road-label">TERMIZ · UZBEKISTAN</div></div>
-          <div className="floating-note"><span className="live-dot"/> Kerakli joyni tez toping</div><div className="glass-chip"><ShieldCheck size={15}/> Haydovchi va biznes uchun yagona maydon</div>
+        <div className="hero-art hero-3d-art" aria-label="BARAKA 3D avtomobil sahnasi">
+          <div className="hero-scene-grid"/>
+          <div className="hero-scene-glow"/>
+          <div className="hero-scene-kicker"><span className="scene-live-dot"/> BARAKA / DIGITAL GARAGE <small>3D EXPERIENCE</small></div>
+          <div className="hero-orbit hero-orbit-one"/>
+          <div className="hero-orbit hero-orbit-two"/>
+          <div className="vehicle-stage">
+            <div className="vehicle-floor"/>
+            <div className="vehicle-platform"/>
+            <svg className="baraka-car" viewBox="0 0 620 300" role="img" aria-label="Ko‘k metallik futuristik avtomobil">
+              <defs>
+                <linearGradient id="barakaCarPaint" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#d8f7ff"/><stop offset=".18" stopColor="#4db6ff"/><stop offset=".46" stopColor="#1554c7"/><stop offset=".72" stopColor="#0b1f58"/><stop offset="1" stopColor="#75dcff"/></linearGradient>
+                <linearGradient id="barakaGlass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#a8eaff" stopOpacity=".9"/><stop offset=".48" stopColor="#142e66" stopOpacity=".94"/><stop offset="1" stopColor="#07142e"/></linearGradient>
+                <linearGradient id="barakaChrome" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#f0fdff"/><stop offset=".38" stopColor="#7b9eb8"/><stop offset=".7" stopColor="#1e426d"/><stop offset="1" stopColor="#c1f3ff"/></linearGradient>
+                <linearGradient id="barakaLight" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#6eeaff"/><stop offset=".5" stopColor="#ffffff"/><stop offset="1" stopColor="#4ea6ff"/></linearGradient>
+                <filter id="barakaCarGlow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="5" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+              </defs>
+              <ellipse cx="310" cy="245" rx="224" ry="25" fill="#07152e" opacity=".8"/>
+              <path d="M87 191 C117 169 163 157 211 151 L260 104 C280 83 310 73 348 75 L430 83 C454 86 473 100 488 117 L526 157 C551 165 570 179 574 198 L559 218 L72 218 L67 204 Z" fill="url(#barakaCarPaint)" stroke="#9deaff" strokeWidth="2.4"/>
+              <path d="M226 148 L275 105 C290 91 314 86 346 88 L419 95 C437 97 452 110 466 127 L483 151 Z" fill="url(#barakaGlass)" stroke="#8cdcff" strokeWidth="2"/>
+              <path d="M355 91 L356 148 L483 151 L466 127 C452 110 437 97 419 95 Z" fill="#07162e" opacity=".45"/>
+              <path d="M260 105 L235 148 L348 148 L348 88 C310 86 280 90 260 105Z" fill="#071a36" opacity=".72"/>
+              <path d="M70 203 L102 192 L142 197 L154 211 L91 215Z" fill="#06152d"/>
+              <path d="M521 166 L558 178 Q570 186 570 198 L550 201 L523 190Z" fill="#06142e"/>
+              <path d="M76 192 L115 181 L142 185" fill="none" stroke="url(#barakaLight)" strokeWidth="5" strokeLinecap="round" filter="url(#barakaCarGlow)"/>
+              <path d="M514 170 L548 182" fill="none" stroke="#8deaff" strokeWidth="5" strokeLinecap="round" filter="url(#barakaCarGlow)"/>
+              <path d="M108 217 L541 217" stroke="url(#barakaChrome)" strokeWidth="4" strokeLinecap="round"/>
+              <path d="M173 166 L205 166 M378 166 L468 166" stroke="#b9edff" strokeOpacity=".72" strokeWidth="2"/>
+              <path d="M246 152 L227 190 M356 151 L356 195" stroke="#7cdcff" strokeOpacity=".35" strokeWidth="2"/>
+              <path d="M100 188 L75 198 L81 205 L112 205Z" fill="#e6fbff" filter="url(#barakaCarGlow)"/>
+              <path d="M531 178 L560 189 L556 198 L529 194Z" fill="#ff587c" filter="url(#barakaCarGlow)"/>
+              <g><circle cx="185" cy="213" r="43" fill="#050a14" stroke="#536f91" strokeWidth="5"/><circle cx="185" cy="213" r="28" fill="url(#barakaChrome)" stroke="#a4e9ff" strokeWidth="2"/><circle cx="185" cy="213" r="11" fill="#091a35"/><path d="M185 187 L185 239 M159 213 L211 213 M167 195 L203 231 M203 195 L167 231" stroke="#c9f6ff" strokeWidth="4" strokeLinecap="round"/><circle cx="465" cy="213" r="43" fill="#050a14" stroke="#536f91" strokeWidth="5"/><circle cx="465" cy="213" r="28" fill="url(#barakaChrome)" stroke="#a4e9ff" strokeWidth="2"/><circle cx="465" cy="213" r="11" fill="#091a35"/><path d="M465 187 L465 239 M439 213 L491 213 M447 195 L483 231 M483 195 L447 231" stroke="#c9f6ff" strokeWidth="4" strokeLinecap="round"/></g>
+              <path d="M108 224 Q305 252 542 224" fill="none" stroke="#28a8ff" strokeWidth="3" opacity=".7" filter="url(#barakaCarGlow)"/>
+              <path d="M155 139 Q305 48 467 120" fill="none" stroke="#c8f7ff" strokeWidth="2" opacity=".48"/>
+            </svg>
+            <div className="car-floor-light"/>
+          </div>
+          <div className="scene-card scene-card-fuel"><span className="scene-card-icon"><Fuel size={19}/></span><div><small>YOQILG‘I</small><b>AI-92 / AI-95</b><em>Qulay qidiruv</em></div><i/></div>
+          <div className="scene-card scene-card-service"><span className="scene-card-icon"><Wrench size={19}/></span><div><small>XIZMATLAR</small><b>Avtoservis</b><em>Yaqin nuqtalar</em></div><i/></div>
+          <div className="scene-card scene-card-map"><span className="scene-card-icon"><MapPin size={18}/></span><div><small>MANZIL</small><b>Termiz</b></div></div>
+          <div className="scene-bottom-label"><span/> DIGITAL ROAD NETWORK <b>01 — 05</b></div>
         </div>
       </section>
 
