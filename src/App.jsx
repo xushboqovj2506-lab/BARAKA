@@ -3,7 +3,8 @@ import { MapContainer, TileLayer, Marker, Popup, useMapEvents, useMap } from 're
 import L from 'leaflet';
 import { isValidCoordinate, isValidPhone, normalizeSearchQuery, sanitizeText, toE164, validateAuth, validateBooking, validateHelpRequest, validateListing, validateReport, validateReview } from './lib/validation.js';
 import { getUserScope, readScopedStorage, scopedStorageKey, writeScopedStorage } from './lib/userScope.js';
-import { isSupabaseConfigured, supabase } from './lib/supabase.js';
+import { isSupabaseConfigured, supabase, turnstileSiteKey } from './lib/supabase.js';
+import TurnstileWidget from './components/TurnstileWidget.jsx';
 import { signUpWithPhone, signInWithPhone, verifyPhoneOtp, signOutFromSupabase, loadCurrentProfile, ensureProviderBusiness, fetchPublicListings, fetchProviderListings, fetchPublicReviews, saveProviderListing, deleteProviderListing, createBookingForListing, createReviewForListing, createHelpRequestForUser, createReportForUser, sendUserNotification, fetchUserBookings, updateBookingStatus as updateSupabaseBookingStatus, fetchUserNotifications, fetchFavoritesForUser, saveFavoriteForUser, markNotificationsRead, updateListingModeration, updateReviewModeration, uploadListingImage, fetchAdminListings, fetchAdminReviews, fetchAdminReports, updateReportStatus, fetchAdminBusinesses, updateBusinessModeration, fetchAdminHelpRequests, updateHelpRequestStatus } from './lib/supabaseData.js';
 import {
   Search, MapPin, Fuel, Wrench, Droplets, SlidersHorizontal, Navigation,
@@ -143,6 +144,8 @@ function App() {
   const [registrationRole,setRegistrationRole] = useState('consumer');
   const [authMessage,setAuthMessage] = useState('');
   const [pendingOtpPhone,setPendingOtpPhone] = useState('');
+  const [captchaToken,setCaptchaToken] = useState('');
+  const [captchaResetKey,setCaptchaResetKey] = useState(0);
   const [authBusy,setAuthBusy] = useState(false);
   const [appNotice,setAppNotice] = useState('');
   const [providerPanelOpen,setProviderPanelOpen] = useState(false);
@@ -356,7 +359,7 @@ function App() {
     return()=>{cancelled=true;};
   },[providerListings,sessionUser?.id]);
   const openAuth = (mode='register') => {
-    setAuthMode(mode); setRegistrationRole('consumer'); setAuthMessage(''); setPendingOtpPhone(''); setAuthOpen(true); setMenuOpen(false);
+    setAuthMode(mode); setRegistrationRole('consumer'); setAuthMessage(''); setPendingOtpPhone(''); setCaptchaToken(''); setAuthOpen(true); setMenuOpen(false);
   };
   const openProviderPanel = () => { setProviderPanelOpen(true); setMenuOpen(false); };
   const signOut = async () => {
@@ -373,6 +376,10 @@ function App() {
     setAuthMessage('');
     try{
       const form=new FormData(event.currentTarget);
+      if(isSupabaseConfigured && turnstileSiteKey && authMode!=='verify' && !captchaToken){
+        setAuthMessage('Davom etishdan oldin xavfsizlik tekshiruvini bajaring.');
+        return;
+      }
 
       if(authMode==='verify'){
         const token=String(form.get('otp')||'').trim();
@@ -408,6 +415,7 @@ function App() {
           const data=await signUpWithPhone({
             phone:validation.value.phone,
             password,
+            captchaToken,
             metadata:{
               full_name:validation.value.fullName,
               role,
@@ -456,7 +464,7 @@ function App() {
         return;
       }
       if(isSupabaseConfigured){
-        const data=await signInWithPhone({phone:toE164(phone),password});
+        const data=await signInWithPhone({phone:toE164(phone),password,captchaToken});
         if(!data.user)throw new Error('Kirish tasdiqlanmadi.');
         await completeSupabaseProfile(data.user);
         return;
@@ -473,6 +481,10 @@ function App() {
     }catch(error){
       setAuthMessage(error?.message||'Autentifikatsiya vaqtida noma’lum xato yuz berdi.');
     }finally{
+      if(isSupabaseConfigured && turnstileSiteKey && authMode!=='verify'){
+        setCaptchaToken('');
+        setCaptchaResetKey(current=>current+1);
+      }
       setAuthBusy(false);
     }
   };
@@ -1070,7 +1082,7 @@ function App() {
 
     {authOpen&&<div className="auth-overlay" onMouseDown={e=>{if(e.target===e.currentTarget)setAuthOpen(false);}}><section className="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-title">
       <button className="auth-close" type="button" onClick={()=>setAuthOpen(false)} aria-label="Oynani yopish"><X size={19}/></button><div className="auth-brand"><span className="brand-mark">B</span><span>BARAKA<small>FOYDALANUVCHI KABINETI</small></span></div>
-      {authMode!=='verify'&&<div className="auth-tabs"><button type="button" className={authMode==='register'?'active':''} onClick={()=>{setAuthMode('register');setAuthMessage('');}}><UserPlus size={15}/> Ro‘yxatdan o‘tish</button><button type="button" className={authMode==='login'?'active':''} onClick={()=>{setAuthMode('login');setAuthMessage('');}}><LogIn size={15}/> Kirish</button></div>}
+      {authMode!=='verify'&&<div className="auth-tabs"><button type="button" className={authMode==='register'?'active':''} onClick={()=>{setAuthMode('register');setAuthMessage('');setCaptchaToken('');}}><UserPlus size={15}/> Ro‘yxatdan o‘tish</button><button type="button" className={authMode==='login'?'active':''} onClick={()=>{setAuthMode('login');setAuthMessage('');setCaptchaToken('');}}><LogIn size={15}/> Kirish</button></div>}
       <div className="auth-heading"><div className="eyebrow">{authMode==='verify'?'SMS TASDIQLASH':authMode==='register'?'FOYDALANUVCHI TURINI TANLANG':'XUSH KELIBSIZ'}</div><h2 id="auth-title">{authMode==='verify'?'Telefon raqamini tasdiqlang':authMode==='register'?'BARAKA’ga qo‘shiling':isSupabaseConfigured?'BARAKA hisobingizga kiring':'Demo profilingizga kiring'}</h2><p>{authMode==='verify'?pendingOtpPhone+' raqamiga yuborilgan SMS kodini kiriting.':authMode==='register'?'Iste’molchi yoki biznes sifatida ro‘yxatdan o‘ting.':isSupabaseConfigured?'Telefon raqamingiz va parolingiz bilan kiring.':'Ushbu brauzerda oldin yaratilgan demo profilingizni tanlang.'}</p></div>
       <form className="auth-form" onSubmit={handleAuthSubmit}>
         {authMode==='verify'?<>
@@ -1085,10 +1097,11 @@ function App() {
           {authMode==='register'&&<label>Parolni takrorlang<input name="passwordConfirm" type="password" placeholder="Parolni qayta kiriting" autoComplete="new-password" minLength={8} maxLength={72} required/></label>}
           <button className="auth-submit" type="submit" disabled={authBusy}>{authBusy?'Tekshirilmoqda...':authMode==='register'?(isSupabaseConfigured?'SMS kod yuborish':'Demo profil yaratish'):(isSupabaseConfigured?'Kirish':'Demo profilga kirish')} <ArrowUpRight size={17}/></button>
         </>}
+        {authMode!=='verify'&&isSupabaseConfigured&&turnstileSiteKey&&<div className="turnstile-frame"><TurnstileWidget key={captchaResetKey} siteKey={turnstileSiteKey} onToken={setCaptchaToken}/></div>}
       </form>
       {authMessage&&<div className="auth-message" role="status">{authMessage}</div>}
       <div className="auth-notice"><ShieldCheck size={16}/><span>{isSupabaseConfigured?'Supabase autentifikatsiyasi yoqilgan. Telefon SMS kodi bilan tasdiqlanadi; ma’lumotlar bazasi RLS orqali himoyalanadi.':'Demo rejimi: parol serverda tekshirilmaydi va saqlanmaydi. Hisob va yozuvlar faqat ushbu brauzerda saqlanadi. Haqiqiy login uchun .env sozlamalariga Supabase URL va public anon key kiriting.'}</span></div>
-      {authMode!=='verify'&&<p className="auth-switch">{authMode==='register'?'Profilingiz bormi?':'Yangi foydalanuvchimisiz?'} <button type="button" onClick={()=>{setAuthMode(authMode==='register'?'login':'register');setAuthMessage('');}}>{authMode==='register'?'Kirish':'Ro‘yxatdan o‘tish'}</button></p>}
+      {authMode!=='verify'&&<p className="auth-switch">{authMode==='register'?'Profilingiz bormi?':'Yangi foydalanuvchimisiz?'} <button type="button" onClick={()=>{setAuthMode(authMode==='register'?'login':'register');setAuthMessage('');setCaptchaToken('');}}>{authMode==='register'?'Kirish':'Ro‘yxatdan o‘tish'}</button></p>}
     </section></div>}
 
     {providerPanelOpen&&sessionUser?.role==='provider'&&<div className="provider-overlay" onMouseDown={e=>{if(e.target===e.currentTarget)setProviderPanelOpen(false);}}><section className="provider-modal" role="dialog" aria-modal="true" aria-labelledby="provider-title">
