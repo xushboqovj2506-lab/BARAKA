@@ -28,9 +28,12 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
+          cache: npm
       - name: Install dependencies
-        run: npm install
+        run: npm ci
+      - name: Check code
+        run: npm run lint
       - name: Run automated tests
         run: npm run test:run
       - name: Build frontend

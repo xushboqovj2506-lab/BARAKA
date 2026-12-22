@@ -1,0 +1,120 @@
+/* Loaded after styles.css: mobile layout, readable text sizes and new components. */
+
+/* Keyboard users must see where they are */
+:where(a,button,input,select,textarea,[tabindex]):focus-visible{outline:2px solid #8ce9ff;outline-offset:2px}
+[role="dialog"]:focus{outline:none}
+
+/* Readable text: nothing a driver needs is below 12px */
+.brand small,.auth-brand small{font-size:10px;letter-spacing:.1em}
+.eyebrow,.provider-kicker{font-size:12px;letter-spacing:.12em}
+.place-title h3{font-size:15px}
+.place-title>span,.submitted-badge,.availability,.promo-mini,.rating-inline small{font-size:12px}
+.place-info p,.place-meta span,.map-heading span,.map-selection span,.map-selection button{font-size:12.5px}
+.place-meta b{font-size:15px}
+.rating-inline b,.card-extra{font-size:12px}
+.detail-drawer p,.review-form label,.recent-reviews>div>span:not(.rating-inline){font-size:13.5px}
+.pending-note{font-size:12.5px!important}
+.report-inline,.drawer-actions>*,.recent-reviews small{font-size:12.5px}
+.auth-form label,.add-place-form label,.simple-form label{font-size:13px}
+/* 16px stops iPhones from zooming into the field */
+.auth-form input,.auth-form select,.add-place-form input,.add-place-form select,.add-place-form textarea,
+.simple-form input,.simple-form select,.simple-form textarea,.review-form select,.review-form textarea,
+.promo-check-form input,.search-box input,.sort-box select,.quick-price input,.quick-price select{font-size:16px}
+.auth-tabs button,.auth-submit,.cancel-add-btn,.add-place-btn,.auth-switch,.auth-switch button,.auth-message,.add-form-error{font-size:13px}
+.auth-heading p,.add-place-intro,.auth-notice,.add-place-notice,.provider-notice,.provider-subtitle,.provider-section-head span,.provider-stats span,.provider-empty span{font-size:12.5px}
+.provider-listing-info b,.booking-row b,.moderation-row b,.notification-item b{font-size:14px}
+.provider-listing-info span,.provider-listing-info strong,.provider-listing-info small,.booking-row span,.booking-row small,.booking-row select,
+.moderation-row span,.moderation-row small,.moderate-approve,.moderate-reject,.notification-item p,.notification-item small,
+.customer-booking-item p,.customer-booking-item>small,.booking-status{font-size:12.5px}
+.coordinates-status,.current-location-btn,.location-picker-heading span,.language-picker select,.user-chip,.loyalty-points span,.promo-check-form small,footer,.footer-auth,.role-card p{font-size:12px}
+
+/* Touch targets */
+.auth-close,.drawer-close,.arrow-btn,.favorite-btn,.edit-listing-btn,.delete-listing-btn,.icon-action{width:40px;height:40px;flex:none}
+.favorites-filter,.nearby-btn,.category-tabs button,.language-picker{min-height:42px}
+.favorite-btn{position:static}
+.place-card .place-info{padding-right:0}
+.auth-form select{width:100%;height:46px;padding:0 13px;border-radius:10px;border:1px solid #ffffff24;background:#ffffff0b;color:#f2f8f2}
+
+/* The listing form opens from the dashboard, and sign-in can open above any form */
+.add-place-overlay{z-index:2300}
+.auth-overlay{z-index:2400}
+
+/* Details panel: always fits the screen and scrolls inside */
+.detail-drawer{max-height:calc(100vh - 40px);max-height:calc(100dvh - 40px);overflow-y:auto;overscroll-behavior:contain}
+.detail-drawer h2{padding-right:44px;overflow-wrap:anywhere}
+.detail-drawer .drawer-close{position:sticky;float:right;top:0;right:0;z-index:2}
+.detail-drawer .call-btn{margin:8px 0}
+
+/* Messages stay visible above every window */
+.app-notice{position:fixed;z-index:3000;left:50%;bottom:20px;width:min(520px,calc(100% - 28px));margin:0;transform:translateX(-50%);align-items:center;background:#12305f;border-color:#7ccfff88;color:#eef8ff;font-size:14px;box-shadow:0 18px 50px #000a}
+.app-notice button{width:36px;height:36px;flex:none;color:#eef8ff}
+
+.demo-banner,.emergency-note{display:flex;align-items:center;gap:10px;margin-top:18px;padding:12px 14px;border:1px solid #f5d58a66;border-radius:11px;background:#f5d58a14;color:#f8e3b2;font-size:13px;line-height:1.5}
+.demo-banner svg,.emergency-note svg{flex:none}
+.emergency-note{flex-wrap:wrap;margin:0 0 18px;border-color:#ff9d9d77;background:#ff777718;color:#ffd6d6}
+.emergency-note span{flex:1 1 180px}
+.emergency-note a{display:grid;place-items:center;min-width:58px;min-height:42px;border-radius:10px;background:#ff8f8f;color:#2b0707;font-size:17px;font-weight:800}
+
+.fuel-filters{display:flex;gap:8px;margin:-8px 0 14px;overflow-x:auto;padding:3px}
+.fuel-filters button{flex:none;min-height:40px;padding:0 14px;border:1px solid #78b9ff30;border-radius:20px;background:#0d1d3c94;color:#c9def8;font-size:13px;font-weight:700}
+.fuel-filters button.active{background:#5ab7ff;border-color:#b5eaff;color:#07162e}
+.check-filter{display:inline-flex;align-items:center;gap:9px;min-height:40px;margin-bottom:14px;color:#c9def8;font-size:14px;cursor:pointer}
+.check-filter input{width:20px;height:20px;accent-color:#5ab7ff}
+
+.fuel-type,.distance,.price-age{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:#a9c3e6}
+.fuel-type{padding:3px 8px;border-radius:20px;background:#5ab7ff22;color:#b9e6ff;font-weight:800}
+.price-age.stale{color:#f7c878}
+
+.provider-listing{flex-wrap:wrap}
+.quick-price{flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:flex-end;gap:9px;padding-top:11px;border-top:1px solid #ffffff17}
+.quick-price label{flex:1 1 110px;display:grid;gap:5px;color:#c6d4e8;font-size:12px}
+.quick-price input,.quick-price select{width:100%;min-width:0;height:42px;padding:0 10px;border:1px solid #ffffff24;border-radius:9px;background:#0d1d3c;color:#f2f8ff}
+.quick-price button{min-height:42px}
+
+.map-placeholder{display:grid;place-items:center;min-height:225px;color:#a9c3e6;font-size:13px}
+.map-panel .map-placeholder{height:368px}
+.map-pin-user span{background:#3c80ff;box-shadow:0 0 0 6px #3c80ff44}
+
+.crash-screen{min-height:100vh;display:grid;align-content:center;justify-items:center;gap:12px;padding:24px;text-align:center}
+.crash-screen h1,.crash-screen p{margin:0}
+
+/* Titles must not run under the close button */
+.simple-modal h2,.provider-modal h2,.add-place-modal h2{padding-right:48px;overflow-wrap:anywhere}
+/* One opaque colour for every window */
+.detail-drawer,.simple-modal,.provider-modal,.add-place-modal,.auth-modal{background:linear-gradient(145deg,#0f2550,#081429)}
+textarea{font-family:inherit}
+.feature-strip span{font-size:12.5px;line-height:1.5}
+.category-tabs,.fuel-filters{scrollbar-width:none}
+.category-tabs::-webkit-scrollbar,.fuel-filters::-webkit-scrollbar{display:none}
+.mobile-nav button{min-height:44px;font-size:14px}
+.mobile-nav a{padding:9px 0;font-size:15px}
+
+@media(min-width:801px){
+  .hero-3d h1{font-size:clamp(44px,5vw,74px)}
+  .scene-card-fuel{left:7%}
+  .scene-card-service{right:7%}
+}
+
+@media(max-width:800px){
+  /* The decorative car took a full screen before the first price */
+  .hero-3d-art{display:none}
+  .hero-3d{padding:34px 20px 26px}
+  .hero-3d .hero-copy{padding-top:0}
+  .services-section{padding-top:34px}
+}
+
+@media(max-width:700px){
+  .catalog-toolbar .category-tabs{flex:1 1 100%;min-width:0}
+  .catalog-toolbar .category-tabs button{flex:none}
+  .quick-services{margin-bottom:26px}
+  .detail-drawer{left:0;right:0;bottom:0;width:100%;max-height:88vh;max-height:88dvh;border-radius:18px 18px 0 0;padding:22px 18px}
+}
+
+@media(max-width:480px){
+  .search-box,.sort-box{flex:none;height:50px}
+  .hero-3d h1{font-size:40px;line-height:1.05;margin:16px 0}
+  .hero-buttons>*{flex:1 1 100%;min-height:48px}
+  .place-card{flex-wrap:wrap}
+  .place-card .place-info{flex:1 1 calc(100% - 60px)}
+  .place-card .favorite-btn{margin-left:auto}
+}
