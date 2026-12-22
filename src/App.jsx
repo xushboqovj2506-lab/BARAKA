@@ -5,9 +5,10 @@ import { isValidCoordinate, isValidPhone, normalizeSearchQuery, sanitizeText, to
 import { getUserScope, readScopedStorage, scopedStorageKey, writeScopedStorage } from './lib/userScope.js';
 import { isSupabaseConfigured, supabase, turnstileSiteKey } from './lib/supabase.js';
 import TurnstileWidget from './components/TurnstileWidget.jsx';
+import { LANGUAGES, localizeDom } from './i18n.js';
 import { signUpWithPhone, signInWithPhone, verifyPhoneOtp, signOutFromSupabase, loadCurrentProfile, ensureProviderBusiness, fetchPublicListings, fetchProviderListings, fetchPublicReviews, saveProviderListing, deleteProviderListing, createBookingForListing, createReviewForListing, createHelpRequestForUser, createReportForUser, sendUserNotification, fetchUserBookings, updateBookingStatus as updateSupabaseBookingStatus, fetchUserNotifications, fetchFavoritesForUser, saveFavoriteForUser, markNotificationsRead, updateListingModeration, updateReviewModeration, uploadListingImage, fetchAdminListings, fetchAdminReviews, fetchAdminReports, updateReportStatus, fetchAdminBusinesses, updateBusinessModeration, fetchAdminHelpRequests, updateHelpRequestStatus } from './lib/supabaseData.js';
 import {
-  Search, MapPin, Fuel, Wrench, Droplets, SlidersHorizontal, Navigation,
+  Search, MapPin, Fuel, Wrench, Droplets, SlidersHorizontal, Navigation, Languages,
   Clock3, Phone, ArrowUpRight, Menu, X, UserPlus, LogIn, ShieldCheck,
   Plus, LocateFixed, LayoutDashboard, Store, LogOut, Trash2, Users,
   CircleDollarSign, ClipboardList, Heart, Bell, CalendarClock, ShoppingBag,
@@ -115,6 +116,33 @@ function Stars({ value=0, count=0 }) {
 }
 
 function App() {
+  const [language,setLanguage] = useState(() => {
+    try { return localStorage.getItem('baraka.language') || 'uz'; }
+    catch { return 'uz'; }
+  });
+  useEffect(() => {
+    try { localStorage.setItem('baraka.language',language); } catch { /* storage may be disabled */ }
+    document.documentElement.lang = language;
+    document.documentElement.dir = language === 'ps' ? 'rtl' : 'ltr';
+    const pageTitles = {
+      uz:'BARAKA — Termiz avto xizmatlari',
+      ru:'BARAKA — Автоуслуги Термеза',
+      en:'BARAKA — Termiz Auto Services',
+      kk:'BARAKA — Термез автоқызметтері',
+      tg:'BARAKA — Хизматрасонии автомобилии Термез',
+      tk:'BARAKA — Termiz awtohyzmatlary',
+      ky:'BARAKA — Термез автокызматтары',
+      ps:'BARAKA — د ترمذ موټري خدمتونه'
+    };
+    document.title = pageTitles[language] || pageTitles.uz;
+    const root = document.getElementById('root');
+    const apply = () => localizeDom(root,language);
+    apply();
+    if (!root || typeof MutationObserver === 'undefined') return undefined;
+    const observer = new MutationObserver(apply);
+    observer.observe(root,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['placeholder','aria-label','title']});
+    return () => observer.disconnect();
+  },[language]);
   const [query,setQuery] = useState('');
   const [category,setCategory] = useState('all');
   const [sort,setSort] = useState('name');
@@ -899,6 +927,7 @@ function App() {
     <header className="topbar">
       <a className="brand" href="#" aria-label="BARAKA bosh sahifa"><span className="brand-mark">B</span><span>BARAKA<small>TERMIZ AVTO XIZMATLARI</small></span></a>
       <nav aria-label="Asosiy navigatsiya"><a href="#services">Katalog</a><a href="#map">Xarita</a><a href="#offers">Aksiyalar</a><a href="#about">Loyiha haqida</a></nav>
+      <label className="language-picker" title="Tilni tanlang"><Languages size={16}/><select aria-label="Tilni tanlang" value={language} onChange={event=>setLanguage(event.target.value)}>{LANGUAGES.map(item=><option key={item.code} value={item.code}>{item.label}</option>)}</select></label>
       <div className="header-actions">
         <button className="icon-action" type="button" onClick={()=>setNotificationOpen(true)} aria-label="Bildirishnomalar"><Bell size={17}/>{unreadCount>0&&<i>{unreadCount}</i>}</button>
         {sessionUser?<>
