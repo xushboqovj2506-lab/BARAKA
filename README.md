@@ -99,3 +99,7 @@ Supabase URL va public anon key kiritilmaguncha hamda migration SQL bajarilmagun
 - Supabase Auth, Postgres, RLS va Storage
 - Vitest
 - Lucide React
+
+## Uchinchi tomon materiallari
+
+`src/assets/scene-*.webp` kadrlari «Car Concept» 3D modelidan render qilingan: © 2024 Darmstadt Graphics Group GmbH, Eric Chadwick, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Ranglar o‘zgartirilgan, logotiplar olib tashlangan. Sayt pastidagi mualliflik yozuvini o‘chirmang.

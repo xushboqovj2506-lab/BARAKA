@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import Dialog from './components/Dialog.jsx';
 import LazyMap from './components/LazyMap.jsx';
 import PriceBoard from './components/PriceBoard.jsx';
-import RoadScene from './components/RoadScene.jsx';
+import HeroScene from './components/HeroScene.jsx';
 import { PriceAge, QuickPrice } from './components/PriceTools.jsx';
 import { compareDistance, comparePrices, formatDistance, haversine, isInStock, matchesSearch } from './lib/catalog.js';
 import { isValidCoordinate, isValidPhone, sanitizeText, toE164, validateAuth, validateBooking, validateHelpRequest, validateListing, validateReport, validateReview } from './lib/validation.js';
@@ -72,6 +72,13 @@ function greeting(hour=new Date().getHours()) {
   if(hour>=5&&hour<11)return 'Xayrli tong, Termiz!';
   if(hour>=11&&hour<18)return 'Xayrli kun, Termiz!';
   return 'Xayrli kech, Termiz!';
+}
+// The scene leans a few pixels towards the mouse. Touch screens skip it.
+function tiltScene(event) {
+  if(event.pointerType!=='mouse')return;
+  const box=event.currentTarget.getBoundingClientRect();
+  event.currentTarget.style.setProperty('--tilt-x',((event.clientX-box.left)/box.width-.5).toFixed(3));
+  event.currentTarget.style.setProperty('--tilt-y',((event.clientY-box.top)/box.height-.5).toFixed(3));
 }
 function normalizePhone(value='') { return String(value).replace(/\D/g, ''); }
 function readPersonalStorage(key,user,fallback=[]) {
@@ -994,9 +1001,10 @@ function App() {
     </div>}
 
     <main>
-      <section className="hero">
+      <section className="hero" onPointerMove={tiltScene}>
         <div className="hero-inner">
           <div className="hero-copy">
+            <HeroScene theme={theme}/>
             <span className="greeting">{greeting()}</span>
             <h1>Yoqilg‘i bormi?<br/><em>Narxi qancha?</em></h1>
             <p>Termizdagi AYOQSH narxlari va yoqilg‘i mavjudligini bir joyda solishtiring. Servis, avtoyuvish va ehtiyot qismlar ham shu yerda.</p>
@@ -1004,7 +1012,6 @@ function App() {
           </div>
           <PriceBoard places={allPlaces} sample={!isSupabaseConfigured} formatPrice={value=>formatPrice(value,localeTag)} onPick={(type,place)=>{setQuery('');setOnlyAvailable(false);setFavoritesOnly(false);setFuelFilter(type);goToCatalog('fuel','price');if(place)setSelected(place);}}/>
         </div>
-        <RoadScene/>
       </section>
 
       <section className="quick-services">
@@ -1080,7 +1087,7 @@ function App() {
       <section id="about" className="about-strip"><div><h2>Haydovchi va avtomobil biznesi<br/>uchun bitta platforma.</h2></div><p>BARAKA — Termiz haydovchilariga yoqilg‘i, servis, yuvish, ehtiyot qismlar va favqulodda yo‘l yordamini topish, bizneslarga esa o‘z xizmatlari va mahsulotlarini namoyish etish imkonini beruvchi raqamli platforma.</p></section>
     </main>
 
-    <footer><a className="brand" href="#"><span className="brand-mark">B</span><span>BARAKA<small>Termiz avto xizmatlari</small></span></a><span>© 2026 BARAKA</span>{sessionUser?.role==='admin'&&<button className="footer-auth" type="button" onClick={()=>setAdminOpen(true)}>Moderator paneli <ShieldCheck size={14}/></button>}{!isSupabaseConfigured&&<span className="footer-note">Demo yozuvlar real narx yoki tasdiqlangan biznes deb qabul qilinmasin.</span>}</footer>
+    <footer><a className="brand" href="#"><span className="brand-mark">B</span><span>BARAKA<small>Termiz avto xizmatlari</small></span></a><span>© 2026 BARAKA</span>{sessionUser?.role==='admin'&&<button className="footer-auth" type="button" onClick={()=>setAdminOpen(true)}>Moderator paneli <ShieldCheck size={14}/></button>}{!isSupabaseConfigured&&<span className="footer-note">Demo yozuvlar real narx yoki tasdiqlangan biznes deb qabul qilinmasin.</span>}<small className="credits">3D: <a href="https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept" target="_blank" rel="noreferrer">Car Concept</a>, © DGG, Eric Chadwick, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a></small></footer>
 
     <nav className="bottom-nav" aria-label="Tezkor menyu">
       <button type="button" onClick={()=>goToCatalog('all')}><Search size={21}/><span>Katalog</span></button>
