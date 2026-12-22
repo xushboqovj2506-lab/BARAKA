@@ -2978,6 +2978,7 @@ function localizeTextNode(node, language) {
     source = current;
     SOURCE_TEXT.set(node, source);
   }
+  if (!source.trim()) { LAST_TEXT.set(node,current); return; }
   const leading = source.match(/^\s*/)?.[0] || '';
   const trailing = source.match(/\s*$/)?.[0] || '';
   const core = source.slice(leading.length, source.length-trailing.length || undefined);
