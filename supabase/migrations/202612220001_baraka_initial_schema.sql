@@ -254,7 +254,7 @@ create or replace function public.guard_profile_private_fields()
 returns trigger
 language plpgsql
 set search_path = public
-as $
+as $ 
 begin
   if not public.is_admin() and current_user not in ('postgres','service_role') then
     new.id := old.id;
@@ -549,7 +549,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = public
-as $
+as $ 
 begin
   if new.scheduled_at<=now() or new.scheduled_at>now()+interval '180 days' then
     raise exception 'Booking must be scheduled in the next 180 days';
