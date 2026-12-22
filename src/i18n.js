@@ -2703,6 +2703,236 @@ const ROWS = [
     "Ýapmak",
     "Жабуу",
     "تړل"
+  ],
+  [
+    "BARAKA BONUS",
+    "БОНУСЫ BARAKA",
+    "BARAKA BONUS",
+    "BARAKA БОНУСТАРЫ",
+    "БОНУСҲОИ BARAKA",
+    "BARAKA BONUS",
+    "BARAKA БОНУСТАРЫ",
+    "د باراکا بونسونه"
+  ],
+  [
+    "© 2026 BARAKA. Dastlabki demo versiya.",
+    "© 2026 BARAKA. Первая демо-версия.",
+    "© 2026 BARAKA. Initial demo version.",
+    "© 2026 BARAKA. Алғашқы демо нұсқа.",
+    "© 2026 BARAKA. Нусхаи ибтидоии демо.",
+    "© 2026 BARAKA. Ilkinji demo wersiýasy.",
+    "© 2026 BARAKA. Алгачкы демо версия.",
+    "© 2026 BARAKA. لومړنۍ ډیمو نسخه."
+  ],
+  [
+    "Rad etildi",
+    "Отклонено",
+    "Rejected",
+    "Қабылданбады",
+    "Рад шуд",
+    "Ret edildi",
+    "Четке кагылды",
+    "رد شو"
+  ],
+  [
+    "Filial",
+    "Филиал",
+    "Branch",
+    "Филиал",
+    "Филиал",
+    "Şahamça",
+    "Филиал",
+    "څانګه"
+  ],
+  [
+    "Tasdiqlangan demo yozuv",
+    "Подтверждённая демо-запись",
+    "Verified demo listing",
+    "Расталған демо жазба",
+    "Сабти демо тасдиқшуда",
+    "Tassyklanan demo ýazgy",
+    "Ырасталган демо жазуу",
+    "تایید شوی ډیمو ثبت"
+  ],
+  [
+    "Rad etilgan demo yozuv",
+    "Отклонённая демо-запись",
+    "Rejected demo listing",
+    "Қабылданбаған демо жазба",
+    "Сабти демо радшуда",
+    "Ret edilen demo ýazgy",
+    "Четке кагылган демо жазуу",
+    "رد شوی ډیمو ثبت"
+  ],
+  [
+    "Moderatsiya kutilmoqda",
+    "Ожидает модерации",
+    "Pending moderation",
+    "Модерация күтілуде",
+    "Интизори санҷиш",
+    "Moderasiýa garaşýar",
+    "Модерация күтүлүүдө",
+    "د ارزونې په تمه"
+  ],
+  [
+    "Asosiy navigatsiya",
+    "Основная навигация",
+    "Main navigation",
+    "Негізгі навигация",
+    "Паймоиши асосӣ",
+    "Esasy nawigasiýa",
+    "Негизги навигация",
+    "اصلي نیویګیشن"
+  ],
+  [
+    "BARAKA bosh sahifa",
+    "Главная страница BARAKA",
+    "BARAKA home page",
+    "BARAKA басты беті",
+    "Саҳифаи асосии BARAKA",
+    "BARAKA baş sahypasy",
+    "BARAKA башкы бети",
+    "د باراکا کورپاڼه"
+  ],
+  [
+    "Xabarni yopish",
+    "Закрыть сообщение",
+    "Close message",
+    "Хабарды жабу",
+    "Пӯшидани паём",
+    "Habary ýapmak",
+    "Билдирүүнү жабуу",
+    "پیغام بند کړئ"
+  ],
+  [
+    "Ta natija",
+    "результатов",
+    "results",
+    "нәтиже",
+    "натиҷа",
+    "netije",
+    "жыйынтык",
+    "پایلې"
+  ],
+  [
+    " ball",
+    " баллов",
+    " points",
+    " ұпай",
+    " хол",
+    " bal",
+    " упай",
+    " نمرې"
+  ],
+  [
+    "daqiqa",
+    "минут",
+    "minutes",
+    "минут",
+    "дақиқа",
+    "minut",
+    "мүнөт",
+    "دقیقې"
+  ],
+  [
+    "Muvaffaqiyatli",
+    "Успешно",
+    "Successful",
+    "Сәтті",
+    "Муваффақиятнок",
+    "Üstünlikli",
+    "Ийгиликтүү",
+    "بریالی"
+  ],
+  [
+    "Supabase sessiyasini tekshirib bo‘lmadi.",
+    "Не удалось проверить сессию Supabase.",
+    "Could not verify the Supabase session.",
+    "Supabase сессиясын тексеру мүмкін болмады.",
+    "Санҷидани сессияи Supabase муяссар нашуд.",
+    "Supabase sessiýasyny barlap bolmady.",
+    "Supabase сессиясын текшерүү мүмкүн болгон жок.",
+    "د Supabase ناسته تایید نه شوه."
+  ],
+  [
+    "BARAKA hisobidan chiqdingiz.",
+    "Вы вышли из аккаунта BARAKA.",
+    "You have signed out of BARAKA.",
+    "BARAKA есептік жазбасынан шықтыңыз.",
+    "Шумо аз ҳисоби BARAKA баромадед.",
+    "BARAKA hasabyndan çykdyňyz.",
+    "BARAKA эсебинен чыктыңыз.",
+    "تاسو له باراکا حسابه ووتلئ."
+  ],
+  [
+    "Telefon tasdiqlandi, lekin foydalanuvchi sessiyasi olinmadi.",
+    "Телефон подтверждён, но сессию пользователя получить не удалось.",
+    "Phone verified, but the user session could not be retrieved.",
+    "Телефон расталды, бірақ пайдаланушы сессиясы алынбады.",
+    "Телефон тасдиқ шуд, аммо сессияи истифодабаранда гирифта нашуд.",
+    "Telefon tassyklandy, ýöne ulanyjy sessiýasyny alyp bolmady.",
+    "Телефон ырасталды, бирок колдонуучу сессиясы алынган жок.",
+    "تلیفون تایید شو، خو د کارن ناسته ترلاسه نه شوه."
+  ],
+  [
+    "Bildirishnoma serverga yuborilmadi:",
+    "Не удалось отправить уведомление на сервер:",
+    "Notification could not be sent to the server:",
+    "Хабарлама серверге жіберілмеді:",
+    "Огоҳӣ ба сервер фиристода нашуд:",
+    "Habarnama serwere iberilmedi:",
+    "Билдирүү серверге жөнөтүлгөн жок:",
+    "خبرتیا سرور ته ونه لېږل شوه:"
+  ],
+  [
+    "Profil ma’lumotlarini yuklashda xato:",
+    "Ошибка загрузки данных профиля:",
+    "Error loading profile data:",
+    "Профиль деректерін жүктеу қатесі:",
+    "Хатои бор кардани маълумоти профил:",
+    "Profil maglumatlaryny ýüklände ýalňyşlyk:",
+    "Профиль маалыматын жүктөөдө ката:",
+    "د پروفایل معلوماتو په پورته کولو کې تېروتنه:"
+  ],
+  [
+    "Katalog bazadan yuklanmadi:",
+    "Не удалось загрузить каталог из базы:",
+    "Could not load the catalog from the database:",
+    "Каталог дерекқордан жүктелмеді:",
+    "Феҳрист аз пойгоҳи додаҳо бор нашуд:",
+    "Katalog maglumatlar bazasyndan ýükläp bolmady:",
+    "Каталог базадан жүктөлгөн жок:",
+    "کتلاګ له ډیټابېس څخه پورته نه شو:"
+  ],
+  [
+    "Shaxsiy ma’lumotlar yuklanmadi:",
+    "Не удалось загрузить личные данные:",
+    "Personal data could not be loaded:",
+    "Жеке деректер жүктелмеді:",
+    "Маълумоти шахсӣ бор карда нашуд:",
+    "Şahsy maglumatlar ýükläp bolmady:",
+    "Жеке маалыматтар жүктөлгөн жок:",
+    "شخصي معلومات پورته نه شول:"
+  ],
+  [
+    "Sharhlarni yuklashda xato:",
+    "Ошибка загрузки отзывов:",
+    "Error loading reviews:",
+    "Пікірлерді жүктеу қатесі:",
+    "Хатои бор кардани андешаҳо:",
+    "Synlary ýüklände ýalňyşlyk:",
+    "Пикирлерди жүктөөдө ката:",
+    "د نظرونو په پورته کولو کې تېروتنه:"
+  ],
+  [
+    "Hisobdan chiqishda xato:",
+    "Ошибка выхода из аккаунта:",
+    "Error signing out:",
+    "Шығу кезінде қате:",
+    "Хатои баромадан аз ҳисоб:",
+    "Hasapdan çykmakda ýalňyşlyk:",
+    "Аккаунттан чыгууда ката:",
+    "له حسابه د وتلو تېروتنه:"
   ]
 ];
 
