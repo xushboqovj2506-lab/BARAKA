@@ -2933,6 +2933,16 @@ const ROWS = [
     "Hasapdan çykmakda ýalňyşlyk:",
     "Аккаунттан чыгууда ката:",
     "له حسابه د وتلو تېروتنه:"
+  ],
+  [
+    "Tilni tanlang",
+    "Выберите язык",
+    "Select language",
+    "Тілді таңдаңыз",
+    "Забони худро интихоб кунед",
+    "Dil saýlaň",
+    "Тилди тандаңыз",
+    "ژبه وټاکئ"
   ]
 ];
 
@@ -2968,7 +2978,7 @@ function localizeTextNode(node, language) {
     source = current;
     SOURCE_TEXT.set(node, source);
   }
-  const leading = source.match(/^\\s*/)?.[0] || '';
+  const leading = source.match(/^\s*/)?.[0] || '';
   const trailing = source.match(/\s*$/)?.[0] || '';
   const core = source.slice(leading.length, source.length-trailing.length || undefined);
   const translated = leading + translateText(core, language) + trailing;
