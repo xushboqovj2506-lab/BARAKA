@@ -27,6 +27,10 @@ npm run check
 
 GitHub Actions har bir push va pull requestda avtomatik testlarni ishga tushiradi. Testlar muvaffaqiyatsiz bo‘lsa, build/deploy muvaffaqiyatli hisoblanmaydi.
 
+## Interfeys tillari
+
+BARAKA interfeysi 8 tilni qo‘llab-quvvatlaydi: o‘zbek, rus, ingliz, qozoq, tojik, turkman, qirg‘iz va pushtu. Til tanlovi foydalanuvchi brauzerida saqlanadi. Pushtu tilida interfeys o‘ngdan chapga yo‘nalishda ko‘rsatiladi. Bizneslar kiritgan nomlar, tavsiflar va boshqa foydalanuvchi ma’lumotlari asl holida qoladi.
+
 ## Demo va haqiqiy backend
 
 Supabase sozlanmagan bo‘lsa, ilova demo rejimda ishlaydi. Demo ma’lumotlar shu brauzerda saqlanadi; bu haqiqiy autentifikatsiya yoki server xavfsizligi emas.
